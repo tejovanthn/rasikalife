@@ -51,10 +51,14 @@ export async function checkPartnerAccess(
 ): Promise<PartnerAccessRole> {
   const { user, targetType, targetId } = args;
   const needs = args.needs ?? 'viewer';
+  const member = await lookup(user.id, targetType, targetId);
+  // A staff account that also owns this target acts as its owner, so owner-only actions
+  // (export, profile) work for it. Checked before the staff shortcut, which returns
+  // 'moderator' and would lock it out of those.
+  if (member?.role === 'owner') return 'owner';
   if ((args.allowModerator ?? true) && user.role && STAFF_ROLES.has(user.role)) {
     return 'moderator';
   }
-  const member = await lookup(user.id, targetType, targetId);
   if (!member || (needs === 'owner' && member.role !== 'owner')) {
     throw partnerForbidden(`No ${needs} access to ${targetType} ${targetId}`);
   }

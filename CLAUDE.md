@@ -2301,7 +2301,8 @@ Owner steps:
 2. First print run checklist. Have a native Kannada speaker review both Kannada lines (`copy.md`,
    `packages/qr/src/copy.ts`). Print one sticker sheet and one tent at 100 percent, no "fit to
    page", and check the Kannada at sticker size, the crop marks and the fold. Scan from 1 m on a
-   mid-range Android phone. The sticker QR has a 64 mm box and about 50 mm of data area, so 1 m is
+   mid-range Android phone. The sticker QR has a 61 mm box (`mm(61)` in `packages/qr/src/layout.ts`;
+   it was 64 mm before the bleed margins of 2026-11-12) and about 48 mm of data area, so 1 m is
    the limit. If it fails, use the tent or poster at counters and keep stickers for close doors.
    Download the batch PDF only through the admin page (the link lasts 5 minutes).
 

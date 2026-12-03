@@ -29,7 +29,12 @@ const router = createTRPCRouter({
 const as = (user: { id: string; role: string } | null) =>
   router.createCaller({ event: {} as never, user: user as never });
 
-const members: Record<string, 'owner' | 'viewer'> = { owner1: 'owner', viewer1: 'viewer' };
+const members: Record<string, 'owner' | 'viewer'> = {
+  owner1: 'owner',
+  viewer1: 'viewer',
+  admOwner: 'owner',
+  modViewer: 'viewer',
+};
 lookup.mockImplementation(async (userId: string, type: string, id: string) =>
   type === 'organiser' && id === 'o1' && members[userId] ? { role: members[userId] } : null
 );
@@ -41,6 +46,9 @@ const MATRIX = [
   ['non-member', { id: 'someone', role: 'editor' }, 'FORBIDDEN', 'FORBIDDEN', 'FORBIDDEN'],
   ['moderator', { id: 'mod1', role: 'moderator' }, 'moderator', 'moderator', 'FORBIDDEN'],
   ['admin', { id: 'adm1', role: 'admin' }, 'moderator', 'moderator', 'FORBIDDEN'],
+  // Staff who also own the target act as owner, so strict owner actions (export) work.
+  ['admin who owns it', { id: 'admOwner', role: 'admin' }, 'owner', 'owner', 'owner'],
+  ['moderator who views it', { id: 'modViewer', role: 'moderator' }, 'moderator', 'moderator', 'FORBIDDEN'],
   ['signed out', null, 'UNAUTHORIZED', 'UNAUTHORIZED', 'UNAUTHORIZED'],
 ] as const;
 
@@ -99,9 +107,9 @@ describe('checkPartnerAccess', () => {
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 
-  it('does not look up a grant for a moderator who is let in', async () => {
-    const spy = vi.fn();
-    await checkPartnerAccess({ user: { id: 'u', role: 'moderator' }, ...target }, spy);
-    expect(spy).not.toHaveBeenCalled();
+  it('lets a moderator with no grant in as moderator', async () => {
+    const spy = vi.fn(async () => null);
+    const role = await checkPartnerAccess({ user: { id: 'u', role: 'moderator' }, ...target }, spy);
+    expect(role).toBe('moderator');
   });
 });

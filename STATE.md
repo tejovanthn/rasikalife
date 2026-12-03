@@ -40,7 +40,7 @@ Next, in order (steps 1 to 3 of the old list are done: secrets, deploy, SES):
    - Check the untested query paths named in the sabha section of `CLAUDE.md`.
 2. Done 2026-12-03: **Digest time** is Sunday 20:00 IST (owner). Not deployed yet.
 3. Before the first print run: a native speaker reviews the Kannada, and you scan a sticker from
-   1 m (the QR box is 64 mm).
+   1 m (the QR box is 61 mm; it was 64 mm before the bleed margins).
 4. Monetisation waits until sabhas use the QR codes (owner, 2026-11-26).
 
 Backlog:
