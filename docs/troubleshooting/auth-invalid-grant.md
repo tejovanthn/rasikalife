@@ -49,16 +49,15 @@ When flows overlap:
 
 The codebase includes several safeguards:
 
-#### 1. Rate-limiting login attempts (`auth.login.tsx`)
-```typescript
-// Block new login attempts if one is already in progress (within 2 minutes)
-if (existingChallenge && challengeTimestamp) {
-  const age = Date.now() - challengeTimestamp;
-  if (age < 120000) {
-    return redirect('/?error=auth_in_progress');
-  }
-}
-```
+#### 1. Sign-in lock (`auth.login.tsx`, all four apps)
+
+While a stored PKCE challenge is under 2 minutes old, `/auth/login` does not start a second flow. The decision is a pure function, `decideLoginLock` in `packages/core/src/shared/login-lock.ts` (tests beside it). All four apps (web, sabha, classes, admin) use it.
+
+When locked, `/auth/login` renders a page. It does not redirect, because `requireUser` sends signed-out visitors to this URL and a redirect would loop or hide the reason. The page says "A sign-in is already in progress. Finish it in the other tab, or start again." and has a "Start again" button. The strings are in each app's copy file (`SABHA_EXTRA_COPY`, `ADMIN_EXTRA_COPY`, `CLASSES_COPY`, `AUTH_COPY` for web).
+
+"Start again" goes to `/auth/login?restart=1`. That clears `pkce_challenge` and `pkce_timestamp` and starts a new flow at once. `redirectTo` passes through the restart (after the app's own safe-redirect check). If someone closed the first sign-in tab, they no longer wait for the 2 minutes to end.
+
+An older tab that still finishes its sign-in sends a callback with the old `state`. The callback sees the mismatch (layer 2) and goes to `/auth/login`. That shows the lock page, where "Start again" works.
 
 #### 2. State validation (`auth.callback.tsx`)
 ```typescript
@@ -205,7 +204,8 @@ Once you've added the logs, try to reproduce the issue and check:
 
 ## Related Files
 
-- `packages/web/app/routes/auth.login.tsx` - Login initiation with rate limiting
+- `packages/web/app/routes/auth.login.tsx` - Login initiation with the sign-in lock (same in `sabha`, `classes`, `admin`)
+- `packages/core/src/shared/login-lock.ts` - The lock decision
 - `packages/web/app/routes/auth.callback.tsx` - Callback handling with state validation
 - `packages/web/app/lib/auth.server.ts` - Session and token management
 - `packages/auth/src/issuer.ts` - OpenAuth issuer configuration

@@ -8,7 +8,7 @@ import { SABHA_COPY, SABHA_EXTRA_COPY } from '~/lib/copy';
 import { pageMeta } from '~/lib/meta';
 import { dashboardPath, forSabhasUrl, isTargetType } from '~/lib/sabha';
 
-export const meta = () => pageMeta();
+export const meta = () => pageMeta(SABHA_EXTRA_COPY.dashboardsTitle);
 
 /**
  * The resolver. No dashboard: pending invites go to `/invite`, otherwise the No access copy. Exactly one: straight into it. Several: a

@@ -59,6 +59,11 @@ export const ADMIN_COPY = {
 export const ADMIN_EXTRA_COPY = {
   brand: 'rasika.life admin',
   signOut: 'Sign out',
+  // Sign-in lock page (`/auth/login` while a sign-in is already running)
+  signInLockTab: 'Sign in',
+  signInLockTitle: 'A sign-in is already in progress.',
+  signInLockBody: 'Finish it in the other tab, or start again.',
+  signInLockRestart: 'Start again',
   forbiddenTitle: 'No access',
   forbiddenBody: 'This app is for moderators and admins.',
   notFoundTitle: 'Not found',

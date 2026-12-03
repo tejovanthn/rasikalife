@@ -63,6 +63,11 @@ export const SABHA_EXTRA_COPY = {
   brand: 'rasika.life for sabhas',
   signIn: 'Sign in with Google',
   signOut: 'Sign out',
+  // Sign-in lock page (`/auth/login` while a sign-in is already running)
+  signInLockTab: 'Sign in',
+  signInLockTitle: 'A sign-in is already in progress.',
+  signInLockBody: 'Finish it in the other tab, or start again.',
+  signInLockRestart: 'Start again',
   signInLead: 'Sign in with the Google account your invite was sent to.',
   errorTitle: 'Something went wrong',
   errorBody: 'Try again in a moment.',
@@ -81,6 +86,9 @@ export const SABHA_EXTRA_COPY = {
     `The invite for ${name} has expired. Ask the rasika.life team to send it again.`,
   inviteNothing: 'There is no invite waiting for this account.',
   inviteOpen: 'Open dashboard',
+  // Tab titles for the invite page and the dashboard picker
+  invitesTitle: 'Your invites',
+  dashboardsTitle: 'Your dashboards',
   // Copy tab, invite email: the button's label, reused on the invite page (decision 20).
   inviteAccept: 'Accept invite',
   // TODO(copy): no string in copy.md for who sent the invite, shown on the invite page.

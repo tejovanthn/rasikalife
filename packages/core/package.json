@@ -91,6 +91,11 @@
       "import": "./src/domain/source/client.ts",
       "default": "./src/domain/source/client.ts"
     },
+    "./shared/login-lock": {
+      "types": "./src/shared/login-lock.ts",
+      "import": "./src/shared/login-lock.ts",
+      "default": "./src/shared/login-lock.ts"
+    },
     "./shared/search-keywords": {
       "types": "./src/shared/search-keywords.ts",
       "import": "./src/shared/search-keywords.ts",

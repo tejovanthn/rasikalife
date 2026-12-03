@@ -8,7 +8,7 @@ import { SABHA_COPY, SABHA_EXTRA_COPY } from '~/lib/copy';
 import { pageMeta } from '~/lib/meta';
 import { dashboardPath, inviteOutcome, isTargetType } from '~/lib/sabha';
 
-export const meta = () => pageMeta();
+export const meta = () => pageMeta(SABHA_EXTRA_COPY.invitesTitle);
 
 /**
  * Where the invite email's button lands. It signs the person in (`requireUser` keeps the query,
