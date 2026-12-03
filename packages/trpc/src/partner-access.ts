@@ -59,7 +59,8 @@ export async function checkPartnerAccess(
   if ((args.allowModerator ?? true) && user.role && STAFF_ROLES.has(user.role)) {
     return 'moderator';
   }
-  if (!member || (needs === 'owner' && member.role !== 'owner')) {
+  // An owner has returned above, so here the member is a viewer.
+  if (!member || needs === 'owner') {
     throw partnerForbidden(`No ${needs} access to ${targetType} ${targetId}`);
   }
   return member.role;
