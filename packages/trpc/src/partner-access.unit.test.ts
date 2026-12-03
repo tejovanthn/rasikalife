@@ -48,7 +48,13 @@ const MATRIX = [
   ['admin', { id: 'adm1', role: 'admin' }, 'moderator', 'moderator', 'FORBIDDEN'],
   // Staff who also own the target act as owner, so strict owner actions (export) work.
   ['admin who owns it', { id: 'admOwner', role: 'admin' }, 'owner', 'owner', 'owner'],
-  ['moderator who views it', { id: 'modViewer', role: 'moderator' }, 'moderator', 'moderator', 'FORBIDDEN'],
+  [
+    'moderator who views it',
+    { id: 'modViewer', role: 'moderator' },
+    'moderator',
+    'moderator',
+    'FORBIDDEN',
+  ],
   ['signed out', null, 'UNAUTHORIZED', 'UNAUTHORIZED', 'UNAUTHORIZED'],
 ] as const;
 
