@@ -161,7 +161,7 @@ One checkbox per venue or organiser the user has toggled on, each naming that ta
 
 All email from `rasika.life <concerts@rasika.life>`, reply-to `hello@rasika.life`.
 
-**Weekly digest** (Sunday 18:00 IST; not sent when there are no events)
+**Weekly digest** (Sunday 20:00 IST; not sent when there are no events)
 
 | Element | Text |
 | --- | --- |

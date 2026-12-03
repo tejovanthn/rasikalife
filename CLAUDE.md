@@ -2123,7 +2123,8 @@ Push is phase 7 (next section).
   (`addressesToSuppress`: permanent bounces and complaints only) and sets `notifyEmail = false`
   for the user with that address.
 - **Crons** (`infra/notify.ts`, handlers in `packages/scripts/src/notifyCrons.ts`): digest
-  `cron(30 12 ? * SUN *)`, reminder `cron(30 12 * * ? *)`, both UTC, both 18:00 IST. Each batch
+  `cron(30 14 ? * SUN *)` (20:00 IST, owner's choice 2026-12-03), reminder `cron(30 12 * * ? *)`
+  (18:00 IST), both UTC. Each batch
   of 5 sends in parallel, one failure never stops the run, and `digestLastSentAt` is set after a
   send.
 - **Templates** `packages/email/emails/weekly-digest.tsx`, `day-before-reminder.tsx`, built by

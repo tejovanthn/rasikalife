@@ -81,9 +81,9 @@ complaintTopic.subscribe('NotifyEmailComplaintHandler', {
   environment: { DYNAMODB_TABLE: database.name, AWS_REGION: undefined },
 });
 
-// Sunday 18:00 IST. SST cron expressions are UTC: 12:30Z is 18:00 in India.
+// Sunday 20:00 IST (owner, 2026-12-03). SST cron expressions are UTC: 14:30Z is 20:00 in India.
 new sst.aws.Cron('NotifyDigestCron', {
-  schedule: 'cron(30 12 ? * SUN *)',
+  schedule: 'cron(30 14 ? * SUN *)',
   job: {
     handler: 'packages/scripts/src/notifyCrons.digestHandler',
     link: [database, notifyEmail, unsubscribeSecret],
