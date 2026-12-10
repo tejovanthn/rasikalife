@@ -8,7 +8,11 @@ function setup(options: { ttlMs?: number; maxEntries?: number } = {}) {
     maxEntries: options.maxEntries ?? 10,
     now: () => t,
   });
-  return { remember, advance: (ms: number) => (t += ms) };
+  const advance = (ms: number) => {
+    t += ms;
+    return t;
+  };
+  return { remember, advance };
 }
 
 describe('createTtlMemo', () => {
