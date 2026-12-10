@@ -929,6 +929,37 @@ export async function extractAndCreateDrafts(
   return { extraction, festivalId, eventIds };
 }
 
+/** Title of the placeholder draft that holds a poster the extractor could not read. */
+export const POSTER_PENDING_TITLE = 'Poster awaiting processing';
+
+/**
+ * Keep a poster whose extraction failed. It becomes a draft with the poster and the uploader,
+ * so it shows in the moderator "Unprocessed Draft Posters" queue, where Re-extract reads it
+ * again. Without this a failed upload leaves no record and nobody can retry it.
+ */
+export async function queuePosterForRetry(input: {
+  posterUploadId: string;
+  posterUrl: string;
+  posterOgUrl?: string;
+  userId: string;
+}): Promise<{ eventId: string }> {
+  const id = generateId();
+  const now = new Date().toISOString();
+  await EventEntity.create({
+    id,
+    posterUrl: input.posterUrl,
+    posterOgUrl: input.posterOgUrl,
+    posterUploadId: input.posterUploadId,
+    title: POSTER_PENDING_TITLE,
+    startDateTime: now,
+    artists: [],
+    tags: [],
+    status: 'draft',
+    createdBy: input.userId,
+  }).go();
+  return { eventId: id };
+}
+
 export async function listApprovedEvents(params?: {
   limit?: number;
   nextToken?: string;

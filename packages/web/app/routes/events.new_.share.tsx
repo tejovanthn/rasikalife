@@ -56,6 +56,8 @@ type FileResult = {
   eventIds: string[];
   festivalId?: string;
   posterUrl?: string;
+  /** Extraction failed; the server kept the poster for a moderator. */
+  queued?: boolean;
 };
 
 async function processSharedFile(file: File, client: ServerClient): Promise<FileResult> {
@@ -85,6 +87,7 @@ async function processSharedFile(file: File, client: ServerClient): Promise<File
     posterUrl: upload.posterUrl,
     posterHash: hash,
   });
+  if (extracted.queued) return { eventIds: [], posterUrl: upload.posterUrl, queued: true };
   return {
     eventIds: extracted.eventIds,
     festivalId: extracted.festivalId,
@@ -140,7 +143,10 @@ export const action: ActionFunction = async ({ request }) => {
     .reverse()
     .find(r => r.posterUrl)?.posterUrl;
 
-  if (!eventIds.length && !festivalId) return redirect('/events/new');
+  const queued = successful.some(r => r.queued);
+
+  if (!eventIds.length && !festivalId)
+    return redirect(queued ? '/events/new?queued=1' : '/events/new');
 
   const params = new URLSearchParams();
   if (festivalId) params.set('festivalId', festivalId);

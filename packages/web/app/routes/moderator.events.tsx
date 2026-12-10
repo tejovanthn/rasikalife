@@ -24,6 +24,8 @@ interface SubmittedEvent {
   posterUrl?: string;
   submittedAt?: string;
   createdAt: string;
+  createdBy?: string;
+  contributorName?: string | null;
   /** Events this one probably repeats: same venue, within 30 minutes, same programme. */
   likelyDuplicates?: Array<{
     id: string;
@@ -252,6 +254,15 @@ export default function ModeratorEvents() {
             </span>
           );
         },
+      },
+      {
+        id: 'contributor',
+        header: 'Contributed by',
+        cell: ({ row }) => (
+          <span className="text-sm text-muted-foreground" title={row.original.createdBy}>
+            {row.original.contributorName ?? row.original.createdBy ?? '-'}
+          </span>
+        ),
       },
       {
         id: 'submitted',

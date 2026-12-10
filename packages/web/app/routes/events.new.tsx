@@ -1,7 +1,7 @@
 import { AlertTriangle, FileText, ImageIcon, Loader2, RefreshCw, Upload, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MetaFunction } from 'react-router';
-import { Link, data, useLoaderData, useNavigate } from 'react-router';
+import { Link, data, useLoaderData, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { useAuth } from '~/components/auth-context';
 import { Button } from '~/components/ui/button';
@@ -27,6 +27,9 @@ export const meta: MetaFunction = () => {
     { name: 'robots', content: 'noindex, nofollow' },
   ];
 };
+
+const QUEUED_NOTICE_ONE =
+  "We couldn't read this poster yet. We saved it, and it will be re-processed soon. You don't need to upload it again.";
 
 type UploadStep = 'idle' | 'hashing' | 'uploading' | 'extracting' | 'error';
 
@@ -66,6 +69,11 @@ export default function NewEvent() {
   const [step, setStep] = useState<UploadStep>('idle');
   const [processingIndex, setProcessingIndex] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+  const [queuedNotice, setQueuedNotice] = useState<string | null>(
+    // The share-target flow lands here with ?queued=1 when it could not read a poster.
+    searchParams.get('queued') === '1' ? QUEUED_NOTICE_ONE : null
+  );
   const [duplicateInfo, setDuplicateInfo] = useState<DuplicateInfo | null>(null);
   const [extractingMessage, setExtractingMessage] = useState('Identifying poster type...');
   const [urlInput, setUrlInput] = useState('');
@@ -161,6 +169,7 @@ export default function NewEvent() {
     try {
       setStep('uploading');
       setError(null);
+      setQueuedNotice(null);
       setDuplicateInfo(null);
       trackEvent(AnalyticsEvent.EVENT_SUBMIT_STARTED, { posters: entries.length });
 
@@ -169,6 +178,7 @@ export default function NewEvent() {
       let lastFestivalId: string | undefined;
       let lastPosterUrl = '';
       let errorCount = 0;
+      let queuedCount = 0;
 
       for (let i = 0; i < entries.length; i++) {
         setProcessingIndex(i);
@@ -266,7 +276,13 @@ export default function NewEvent() {
             throw new Error(err?.error || 'Failed to extract event details');
           }
 
-          const { festivalId: extractedFestivalId, eventIds } = await extractResponse.json();
+          const extracted = await extractResponse.json();
+          if (extracted.queued) {
+            // The server could not read this poster. It kept the poster for a moderator.
+            queuedCount++;
+            continue;
+          }
+          const { festivalId: extractedFestivalId, eventIds } = extracted;
           if (extractedFestivalId) lastFestivalId = extractedFestivalId;
           allEventIds.push(...eventIds);
         } catch (err) {
@@ -283,8 +299,20 @@ export default function NewEvent() {
         }
       }
 
+      if (queuedCount > 0) {
+        const notice =
+          queuedCount === 1
+            ? QUEUED_NOTICE_ONE
+            : `We couldn't read ${queuedCount} of the posters yet. We saved them, and they will be re-processed soon. You don't need to upload them again.`;
+        setQueuedNotice(notice);
+        toast.info(notice);
+      }
+
       if (!allEventIds.length && !lastFestivalId) {
-        if (errorCount > 0) {
+        if (queuedCount > 0 && errorCount === 0) {
+          setEntries([]);
+          setStep('idle');
+        } else if (errorCount > 0) {
           setStep('error');
           setError(`Failed to process ${errorCount} file${errorCount > 1 ? 's' : ''}.`);
         } else {
@@ -489,6 +517,12 @@ export default function NewEvent() {
               </Button>
             )}
           </div>
+        </div>
+      )}
+
+      {queuedNotice && (
+        <div className="mt-4 p-4 bg-muted border rounded-lg" aria-live="polite">
+          <p className="text-sm text-foreground">{queuedNotice}</p>
         </div>
       )}
 

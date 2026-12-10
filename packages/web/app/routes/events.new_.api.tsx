@@ -69,6 +69,7 @@ export const action: ActionFunction = async ({ request }) => {
         posterHash: body.posterHash,
         existingFestivalId: body.existingFestivalId,
       });
+      if (result.queued) return data({ queued: true });
       return data({
         extraction: result.extraction,
         festivalId: result.festivalId,

@@ -18,6 +18,7 @@ interface DraftEvent {
   posterUrl?: string;
   extractionConfidence?: number;
   createdBy: string;
+  contributorName?: string | null;
   createdAt: string;
 }
 
@@ -159,10 +160,10 @@ export default function ModeratorDraftEvents() {
       },
       {
         accessorKey: 'createdBy',
-        header: 'Created By',
+        header: 'Contributed by',
         cell: ({ row }) => (
-          <span className="text-sm text-muted-foreground font-mono text-xs">
-            {row.getValue('createdBy')}
+          <span className="text-sm text-muted-foreground" title={row.original.createdBy}>
+            {row.original.contributorName ?? row.original.createdBy}
           </span>
         ),
       },

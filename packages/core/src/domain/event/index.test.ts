@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  POSTER_PENDING_TITLE,
   approveEvent,
   createEvent,
   deleteEvent,
@@ -12,10 +13,12 @@ import {
   listEventsByOrganiser,
   listEventsByVenue,
   listUpcomingEvents,
+  queuePosterForRetry,
   restoreEvent,
   updateEvent,
 } from '.';
 import type { CreateEventInput } from '.';
+import { EventEntity } from './entity';
 
 vi.mock('../../utils', () => ({
   generateId: vi.fn(() => 'test-id-123'),
@@ -258,6 +261,32 @@ describe('Event', () => {
 
       await expect(deleteEvent('test-id-123')).resolves.not.toThrow();
       expect(EventEntity.delete).toHaveBeenCalledWith({ id: 'test-id-123' });
+    });
+  });
+
+  describe('queuePosterForRetry', () => {
+    it('keeps the poster and the uploader as a draft a moderator can re-extract', async () => {
+      const goMock = vi.fn().mockResolvedValue({ data: {} });
+      vi.mocked(EventEntity.create).mockReturnValue({ go: goMock } as never);
+
+      const result = await queuePosterForRetry({
+        posterUploadId: 'up-1',
+        posterUrl: 'https://cdn.example/p.jpg',
+        userId: 'user-9',
+      });
+
+      expect(result).toEqual({ eventId: 'test-id-123' });
+      expect(EventEntity.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 'test-id-123',
+          title: POSTER_PENDING_TITLE,
+          status: 'draft',
+          posterUrl: 'https://cdn.example/p.jpg',
+          posterUploadId: 'up-1',
+          createdBy: 'user-9',
+        })
+      );
+      expect(goMock).toHaveBeenCalled();
     });
   });
 

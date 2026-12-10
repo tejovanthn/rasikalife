@@ -10,6 +10,12 @@ An event with no poster shows a text card in the poster slot, and its share imag
 - **Share image**: `/og/event/{id}` redirects to the og-image Lambda, which renders 1200x630 with `src/event-card.ts` (DejaVu Sans, which has the IAST diacritics; DESIGN.md dark tokens, AA checked in `event-card.test.ts`). S3 key `og-images/event/{id}-{hash of CARD_VERSION + card content}.jpg`, so an unchanged event costs one HEAD and a title, cast, time or venue edit gets a new key. The city comes from the venue record.
 - **og:image order** (`eventOgImage`, `lib/og.ts`): `posterOgUrl`, `posterUrl`, festival poster, the text card, the generic `og-image.png`. Change `CARD_VERSION` in `card.ts` when the card's look changes.
 
+#### A poster the extractor cannot read
+
+`event.extractFromPoster` used to throw, and the upload left no record. Now, for an editor (not a moderator or admin), a failure calls `Event.queuePosterForRetry`: a draft titled `POSTER_PENDING_TITLE` with the poster, `posterUploadId` and `createdBy`. It shows in `/moderator/draft-events`, where **Re-extract** reads the poster again. The mutation returns `{ queued: true }`; `/events/new` and the share-target route tell the user the poster "will be re-processed soon" and not to upload it again. A moderator still gets the thrown error and retries by hand. There is no automatic retry: the "soon" is a moderator action. The Instagram URL path is unchanged.
+
+Moderators see who contributed an event. `listSubmittedEvents` and `listDraftEvents` add `contributorName` (the user's name, from `createdBy`) and both screens show it in a "Contributed by" column.
+
 #### Crawling event listing sites for posters and events (`crawl-*`)
 
 Branch work of 2026-11 for the Chennai December season. **mdnd is the primary source;

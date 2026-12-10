@@ -9,6 +9,7 @@ import {
   Organiser,
   PartnerMember,
   Search,
+  User,
   Venue,
   VenueQr,
   VenueSpace,
@@ -23,6 +24,22 @@ import { triggerReindex } from '../reindex';
 import { createTRPCRouter, editorProcedure, moderatorProcedure, publicProcedure } from '../trpc';
 
 const lambdaClient = new LambdaClient({});
+
+/** Adds `contributorName` (who uploaded or submitted it) to each row, one lookup per person. */
+async function withContributors<T extends { createdBy: string }>(
+  items: T[]
+): Promise<Array<T & { contributorName: string | null }>> {
+  const ids = [...new Set(items.map(i => i.createdBy))];
+  const names = new Map<string, string | null>(
+    await Promise.all(
+      ids.map(async id => {
+        const user = await User.getUser(id).catch(() => null);
+        return [id, user?.name ?? null] as const;
+      })
+    )
+  );
+  return items.map(i => ({ ...i, contributorName: names.get(i.createdBy) ?? null }));
+}
 
 export const eventRouter = createTRPCRouter({
   // === QUERIES ===
@@ -355,17 +372,34 @@ export const eventRouter = createTRPCRouter({
         existingFestivalId: z.string().optional(),
       })
     )
-    .mutation(({ ctx, input }) => {
-      return Event.extractAndCreateDrafts(
-        input.posterUploadId,
-        input.posterUrl,
-        ctx.user.id,
-        input.posterHash,
-        input.existingFestivalId,
-        undefined,
-        undefined,
-        input.posterOgUrl
-      );
+    .mutation(async ({ ctx, input }) => {
+      try {
+        const result = await Event.extractAndCreateDrafts(
+          input.posterUploadId,
+          input.posterUrl,
+          ctx.user.id,
+          input.posterHash,
+          input.existingFestivalId,
+          undefined,
+          undefined,
+          input.posterOgUrl
+        );
+        return { queued: false as const, ...result };
+      } catch (error) {
+        // A moderator sees the error and retries by hand. Anyone else gets the poster saved
+        // as a draft, which a moderator re-extracts from the draft queue.
+        const isModerator =
+          ctx.user.role === Auth.ROLE.MODERATOR || ctx.user.role === Auth.ROLE.ADMIN;
+        if (isModerator) throw error;
+        console.error('[event.extractFromPoster] extraction failed; queued for retry', error);
+        await Event.queuePosterForRetry({
+          posterUploadId: input.posterUploadId,
+          posterUrl: input.posterUrl,
+          posterOgUrl: input.posterOgUrl,
+          userId: ctx.user.id,
+        });
+        return { queued: true as const };
+      }
     }),
 
   extractFromInstagramUrl: editorProcedure
@@ -834,7 +868,7 @@ export const eventRouter = createTRPCRouter({
           };
         })
       );
-      return { ...page, items };
+      return { ...page, items: await withContributors(items) };
     }),
 
   /**
@@ -888,7 +922,10 @@ export const eventRouter = createTRPCRouter({
         })
         .optional()
     )
-    .query(({ input }) => Event.listDraftEvents(input)),
+    .query(async ({ input }) => {
+      const page = await Event.listDraftEvents(input);
+      return { ...page, items: await withContributors(page.items) };
+    }),
 
   forceSubmitDraft: moderatorProcedure
     .input(z.object({ eventId: z.string().min(1) }))
