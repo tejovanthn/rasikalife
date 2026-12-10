@@ -118,6 +118,6 @@ export async function geocodeVenues(opts: { apply?: boolean; out?: string }) {
 
   if (written > 0) {
     const { invalidateSiteCache } = await import('@rasika/core/site-cache');
-    await invalidateSiteCache('cli geocode-venues');
+    await invalidateSiteCache('cli geocode-venues', { force: true });
   }
 }

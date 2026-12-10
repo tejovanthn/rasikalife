@@ -6,6 +6,6 @@ export async function reindex() {
   // Every data script ends with a reindex, so this is where hand-run edits clear the page
   // cache (signed-out pages are cached for a week).
   const { invalidateSiteCache } = await import('@rasika/core/site-cache');
-  await invalidateSiteCache('cli reindex');
+  await invalidateSiteCache('cli reindex', { force: true });
   console.log('Done!');
 }

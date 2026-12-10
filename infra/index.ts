@@ -12,6 +12,7 @@ export * from './auth';
 export * from './instagram';
 export * from './artist-denorm';
 export * from './venue-organiser-enrich';
+export * from './site-cache-flush';
 export * from './notify';
 export * from './qr';
 export * from './admin';

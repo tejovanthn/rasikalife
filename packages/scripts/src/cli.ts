@@ -25,7 +25,7 @@ program
   .action(async () => {
     setup();
     const { invalidateSiteCache } = await import('@rasika/core/site-cache');
-    await invalidateSiteCache('cli clear-page-cache');
+    await invalidateSiteCache('cli clear-page-cache', { force: true });
   });
 
 program

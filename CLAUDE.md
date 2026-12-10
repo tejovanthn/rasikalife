@@ -200,6 +200,25 @@ throws; the week is the backstop. It is called from:
 - **`pnpm cli reindex`**, which every data script ends with, and `pnpm cli clear-page-cache` for
   a hand edit that runs no reindex.
 
+**Clears are spaced 5 minutes apart.** The whole cache was cleared 15 to 50 times a day in Dec
+2026, mostly in editing sessions, and every clear made crawlers re-render pages that were still
+fresh. Now `invalidateSiteCache` clears at once only when no clear ran in the last
+`SITE_CLEAR_WINDOW_MS` (5 minutes). Otherwise it sets `dirtyAt` on one marker item
+(`SITECACHE#all`), and `SiteCacheFlushCron` (every 5 minutes, prod, `infra/site-cache-flush.ts`)
+clears once for all the held-back edits. So an edit shows at once after a quiet spell, and at most
+about 10 minutes later during a run of edits. The CLI commands pass `{ force: true }` and clear at
+once. If the marker cannot be written the call clears anyway; a clear that fails sets the mark
+again. A job that must show its result at once passes `force`.
+
+**Crawlers.** The cache hit rate is about 93%; the misses are mostly crawlers walking
+`/carnatic/compositions/*`. `lib/robots.ts` builds `robots.txt`: SEO scrapers are disallowed, AI
+crawlers get `Crawl-delay: 10`. `blockBadBots` (`infra/edge-security.ts`, a CloudFront Function,
+free) answers 403 to the scrapers and 429 with `Retry-After` to half of the AI crawlers' requests
+(`AI_THROTTLE_PERCENT`); a test keeps the two lists equal. Both lists are `lib/robots.ts` and
+`edge-security.ts`: change them together. `getCompositionsByComposer` and `getCompositionsByRaga`
+keep the first page for 5 minutes per Lambda instance (`shared/ttl-memo.ts`), since a crawler's next
+page usually shares the composer and raga.
+
 **Deploys change the cache key instead.** The viewer-request function sets `x-rasika-build` to a
 value that changes every deploy, and the cache policy keys on it. SST only clears the cache when
 the hashed assets change, so a loader-only change would otherwise keep serving week-old HTML.
