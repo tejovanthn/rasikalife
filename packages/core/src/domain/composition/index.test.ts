@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  clearRelatedLists,
   createComposition,
   deleteComposition,
   getComposition,
@@ -81,6 +82,7 @@ vi.mock('../tala/entity', () => ({
 describe('Composition', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearRelatedLists();
   });
 
   describe('createComposition', () => {
@@ -318,6 +320,37 @@ describe('Composition', () => {
       const result = await getComposition('non-existent-id');
 
       expect(result).toBeNull();
+    });
+  });
+
+  describe('related list cache', () => {
+    async function mockComposerQuery(go: ReturnType<typeof vi.fn>) {
+      const { CompositionEntity } = await import('./entity');
+      vi.mocked(CompositionEntity.query.byComposer).mockReturnValue({
+        where: vi.fn().mockReturnThis(),
+        go,
+      } as any);
+      return CompositionEntity;
+    }
+
+    it('reads a composer once for repeat first-page calls', async () => {
+      const go = vi.fn().mockResolvedValue({ data: [] });
+      const entity = await mockComposerQuery(go);
+
+      await getCompositionsByComposer('artist-9', { limit: 7 });
+      await getCompositionsByComposer('artist-9', { limit: 7 });
+
+      expect(entity.query.byComposer).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not keep a page that has a cursor', async () => {
+      const go = vi.fn().mockResolvedValue({ data: [] });
+      const entity = await mockComposerQuery(go);
+
+      await getCompositionsByComposer('artist-9', { limit: 7, nextToken: 'abc' });
+      await getCompositionsByComposer('artist-9', { limit: 7, nextToken: 'abc' });
+
+      expect(entity.query.byComposer).toHaveBeenCalledTimes(2);
     });
   });
 
