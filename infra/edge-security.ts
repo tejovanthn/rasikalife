@@ -30,6 +30,20 @@ for (var i = 0; !blocked && i < blockedPrefixes.length; i++) {
 }
 if (!blocked && method === 'POST' && uri === '/') blocked = true;
 
+// SEO-tool and bulk scrapers. They bring no readers, and on 2026-12-09 they made about 6k of
+// the 52k cache misses (each miss runs the web Lambda and 2-3 tRPC Lambdas). Search engines
+// and the AI answer crawlers are not here: the AI ones are slowed by Crawl-delay in robots.txt.
+// Keep this list in step with SCRAPER_BOTS in packages/web/app/lib/robots.ts.
+var uaHeader = event.request.headers['user-agent'];
+var ua = uaHeader ? uaHeader.value.toLowerCase() : '';
+var blockedAgents = [
+  'mj12bot', 'semrushbot', 'ahrefsbot', 'dotbot', 'petalbot', 'blexbot',
+  'dataforseobot', 'bytespider', 'baiduspider', 'serpstatbot', 'barkrowler',
+];
+for (var j = 0; !blocked && j < blockedAgents.length; j++) {
+  if (ua.indexOf(blockedAgents[j]) !== -1) blocked = true;
+}
+
 if (blocked) {
   return { statusCode: 403, statusDescription: 'Forbidden' };
 }

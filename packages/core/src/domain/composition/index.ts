@@ -2,6 +2,7 @@ import { UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import type { z } from 'zod';
 import { TABLE_NAME, dynamoClient } from '../../db/client';
 import { keyOfEntity } from '../../db/keys';
+import { createTtlMemo } from '../../shared/ttl-memo';
 import { generateId } from '../../utils';
 import { getArtist } from '../artist';
 import {
@@ -178,7 +179,31 @@ export async function getComposition(id: string): Promise<CompositionWithRelatio
   return { ...toCompositionWithRelations(result.data), notation: result.data.notation };
 }
 
-export async function getCompositionsByComposer(
+/**
+ * The first page of a composer's or a raga's works, kept for five minutes per instance. A
+ * composition page shows both lists, and a crawler's next page usually shares them. A "next
+ * page" read (it has a cursor) is not kept.
+ */
+const relatedLists = createTtlMemo<{
+  items: CompositionWithRelations[];
+  nextToken?: string;
+  hasMore: boolean;
+}>({ ttlMs: 5 * 60 * 1000, maxEntries: 200 });
+
+/** For tests: forget the kept lists. */
+export const clearRelatedLists = () => relatedLists.clear();
+
+export function getCompositionsByComposer(
+  composerId: string,
+  params?: { limit?: number; nextToken?: string }
+): ReturnType<typeof loadCompositionsByComposer> {
+  if (params?.nextToken) return loadCompositionsByComposer(composerId, params);
+  return relatedLists(`composer:${composerId}:${params?.limit ?? ''}`, () =>
+    loadCompositionsByComposer(composerId, params)
+  );
+}
+
+async function loadCompositionsByComposer(
   composerId: string,
   params?: { limit?: number; nextToken?: string }
 ): Promise<{
@@ -207,7 +232,17 @@ export async function getCompositionsByComposer(
   };
 }
 
-export async function getCompositionsByRaga(
+export function getCompositionsByRaga(
+  ragaId: string,
+  params?: { limit?: number; nextToken?: string }
+): ReturnType<typeof loadCompositionsByRaga> {
+  if (params?.nextToken) return loadCompositionsByRaga(ragaId, params);
+  return relatedLists(`raga:${ragaId}:${params?.limit ?? ''}`, () =>
+    loadCompositionsByRaga(ragaId, params)
+  );
+}
+
+async function loadCompositionsByRaga(
   ragaId: string,
   params?: { limit?: number; nextToken?: string }
 ): Promise<{
