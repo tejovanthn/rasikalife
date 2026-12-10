@@ -34,7 +34,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     getUser(request),
   ]);
 
-  return data({ theme, script, user });
+  return data({ theme, script, user, adminUrl: adminOrigin(request.url) });
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -62,6 +62,7 @@ import { SwUpdateNotifier } from './components/pwa/sw-update-notifier';
 import { Toaster } from './components/ui/sonner';
 import { logAnalyticsEvent } from './firebase';
 import styles from './globals.css?url';
+import { adminOrigin } from './lib/qr-scan';
 
 /** Noto Sans: Latin, Devanagari, Tamil, Telugu and Kannada. `display=swap` shows text at once. */
 const FONT_CSS =
@@ -178,6 +179,7 @@ export default function AppWithProviders() {
     theme: string;
     script: DisplayScript;
     user: SessionUser | null;
+    adminUrl: string;
   };
   const themeFetcher = useFetcher();
   const scriptFetcher = useFetcher();
@@ -197,7 +199,7 @@ export default function AppWithProviders() {
   }, [scriptFetcher.state, scriptFetcher.data, revalidator]);
 
   return (
-    <AuthContext.Provider value={{ user: loaderData.user }}>
+    <AuthContext.Provider value={{ user: loaderData.user, adminUrl: loaderData.adminUrl }}>
       <ThemeContext.Provider value={{ theme, setTheme, isPending: themeFetcher.state !== 'idle' }}>
         <ScriptContext.Provider
           value={{ script, setScript, isPending: scriptFetcher.state !== 'idle' }}

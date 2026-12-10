@@ -335,8 +335,9 @@ QR panel. Copy is in `packages/admin/app/lib/copy.ts` (`ADMIN_COPY` is verbatim 
   sign-in, any role below moderator gets a plain 403 page. That gate is a convenience. The tRPC
   procedures are `moderatorProcedure` and refuse the call themselves. The issuer already allows any
   `*.rasika.life` redirect, so it needed no change. The app is linked to tRPC and auth only, not the
-  table or the bucket (same reasoning as Classes: one write path, one authorisation story). Existing
-  admin routes stay in `packages/web`.
+  table or the bucket (same reasoning as Classes: one write path, one authorisation story). The old
+  `/admin/users` and `/admin/data` screens moved here on 2026-12-10 (admin role only, `requireAdmin`);
+  the moderator queues stay in `packages/web` under `/moderator/*`.
 - **Routes.** `/qr` (codes, filters, "Assign code" box, batches), `/qr/batches/new`,
   `/qr/batches/:id` (polls every 3 s while `pdfStatus` is `pending`), `/qr/batches/:id/assign` (bulk,
   up to 50, a label per code), `/qr/:code/assign`, `/qr/:code/edit?intent=label|reassign`,
@@ -673,7 +674,7 @@ Fixes from the review after all eight phases.
   response. `user.me` returns `withoutSecrets(ctx.user)`. `user.list` and `user.updateRole` return
   `toAdminListRow` (an explicit shape, WhatsApp masked as `+91 ••••• •2345` by `maskWhatsapp`).
   The full number leaves the server only through `user.adminDetail` (admin role), shown on
-  `/admin/users/:userid`. Each call writes an audit row first, in the existing `ChangeHistory`
+  `admin.rasika.life/users/:userid`. Each call writes an audit row first, in the existing `ChangeHistory`
   store (`entityType: 'user'`, `action: 'view'`, the admin as `userId`), and a failed audit write
   means nothing is served. All in `core/src/domain/user/admin-view.ts`.
 

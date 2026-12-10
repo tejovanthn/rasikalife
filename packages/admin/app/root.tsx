@@ -1,5 +1,5 @@
 import { ToastProvider } from '@rasika/ui';
-import type { LinksFunction, MetaFunction } from 'react-router';
+import type { LinksFunction, LoaderFunctionArgs, MetaFunction } from 'react-router';
 import {
   Links,
   Meta,
@@ -10,6 +10,7 @@ import {
   isRouteErrorResponse,
   useRouteError,
 } from 'react-router';
+import { getUser } from '~/lib/auth.server';
 import { ADMIN_EXTRA_COPY } from '~/lib/copy';
 import { pageMeta } from '~/lib/meta';
 import styles from './globals.css?url';
@@ -25,8 +26,9 @@ const PRIVATE_HEADERS = {
 };
 
 /** Nothing on this origin is ever shared-cacheable. */
-export function loader() {
-  return data({}, { headers: PRIVATE_HEADERS });
+export async function loader({ request }: LoaderFunctionArgs) {
+  const user = await getUser(request);
+  return data({ role: user?.role ?? null }, { headers: PRIVATE_HEADERS });
 }
 
 export function headers() {

@@ -154,7 +154,7 @@ Ramanavami.
 
 Deliberately out of scope: city, capacity, founded year, street address, description. None is
 derivable and all four would have to be looked up. They already have a path — export from
-`/admin/data/<domain>/export`, edit the sheet, upload it back. Reindex search after a run.
+`admin.rasika.life/data/<domain>/export`, edit the sheet, upload it back. Reindex search after a run.
 
 **The same fill runs continuously, and it hangs off approval — never submission.**
 `cascadeEventContactToOrganiser` seeds an organiser's empty contact fields from an approved

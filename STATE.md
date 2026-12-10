@@ -3,6 +3,16 @@
 Open items only, newest first. History moved to `docs/plans/state-archive-2026-10.md` on
 2026-10-21; runbooks live in `docs/research/`.
 
+## 2026-12-10: Admin migration done in code, not deployed
+
+Users and bulk CSV Data moved from `rasika.life/admin/*` to `admin.rasika.life/users` and `/data`
+(admin role only). Old `/admin/*` URLs on the site 301 to the new origin; the header's Manage
+links point there. The moderator screens (`/moderator/*`) stay in `packages/web`. Typecheck,
+tests and both builds pass; nothing deployed or pushed.
+
+Next step: deploy, then as an admin open `admin.rasika.life/data/raga`, download the CSV, and
+open `/users` and one user. Check a moderator gets "No access" on both.
+
 ## 2026-11-26: Design critique fixes, merged to `main` and deployed
 
 Ten commits: Indic fonts and `lang`, swara strip scroll, floating buttons, Concerts nav, lyrics

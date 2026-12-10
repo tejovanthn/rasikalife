@@ -4,7 +4,7 @@ import type { AppRouter } from '@rasika/trpc';
 import { createTRPCClient, httpBatchLink } from '@trpc/client';
 import { createCookieSessionStorage, data, redirect } from 'react-router';
 import { Resource } from 'sst';
-import { isModeratorRole } from './gate';
+import { isAdminRole, isModeratorRole } from './gate';
 
 /**
  * The same `rasika_session` cookie as rasika.life and classes.rasika.life: same name, same
@@ -120,6 +120,19 @@ export async function requireModerator(request: Request): Promise<AdminUser> {
   const user = await getUser(request);
   if (!user) loginRedirect(request);
   if (!isModeratorRole(user.role)) {
+    throw data({ reason: 'forbidden' }, { status: 403 });
+  }
+  return user;
+}
+
+/**
+ * For the screens that only an admin may use (users, bulk data). A moderator is signed in and
+ * allowed into the rest of the app, so this answers 403, not a sign-in redirect. As above, the
+ * tRPC `adminProcedure` is the real check.
+ */
+export async function requireAdmin(request: Request): Promise<AdminUser> {
+  const user = await requireModerator(request);
+  if (!isAdminRole(user.role)) {
     throw data({ reason: 'forbidden' }, { status: 403 });
   }
   return user;

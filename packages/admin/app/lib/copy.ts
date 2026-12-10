@@ -159,4 +159,17 @@ export const ADMIN_EXTRA_COPY = {
   spotCheckWhen: 'When',
   spotCheckOrganiser: 'Organiser',
   spotCheckVenue: 'Venue',
+  // Users and Data, moved from rasika.life/admin (2026-12-10). Not in the Copy tab.
+  navData: 'Data',
+  navUsers: 'Users',
+  dataTitle: 'Manage data',
+  dataLead:
+    'Export any domain to CSV, edit it in a spreadsheet, and upload it to update the database.',
+  dataAll: 'All data',
+  dataUnknown: 'Unknown data domain.',
+  dataNoFile: 'Choose a CSV file to upload.',
+  dataNoRows: 'No usable rows were found in that CSV.',
+  usersTitle: 'Users',
+  usersAll: 'All users',
+  userAuditNote: 'This view was recorded in the audit log.',
 } as const;

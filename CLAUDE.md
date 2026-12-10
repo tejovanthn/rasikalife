@@ -52,7 +52,7 @@ Rasika.life is an Indian classical arts community platform built as a monorepo u
 - **packages/scraper**: Data scraping utilities
 - **packages/classes**: React Router v7 PWA for Rasika Classes, deployed to `classes.rasika.life` as its own SST site (rules: `docs/claude/classes-and-talapettige.md`)
 - **packages/talapettige**: Talapettige, a tanpura drone and Carnatic tala metronome. A static, prerendered React Router v7 PWA at `talapettige.rasika.life` that works offline
-- **packages/admin**: React Router v7 app for moderators at `admin.rasika.life` (QR codes and batches; see "Venue QR Follow: admin" in `docs/claude/venue-qr-follow.md`)
+- **packages/admin**: React Router v7 app at `admin.rasika.life`: QR codes and batches, sabha invites, owner-concert spot check, and (admin role only) Users and bulk CSV Data. The moderator queues (`/moderator/*`: edits, events, claims, merge, setlists, crawl status) stay in `packages/web`; see "Venue QR Follow: admin" in `docs/claude/venue-qr-follow.md`
 - **packages/sabha**: React Router v7 dashboard for sabha and venue managers at `sabha.rasika.life` (see "Venue QR Follow: sabha dashboard" in `docs/claude/venue-qr-follow.md`)
 - **packages/qr**: SQS-driven Lambda that renders QR sticker, table tent and poster PDFs (HarfBuzz-shaped text, pdf-lib)
 - **packages/ui**: Shared Tailwind preset, design tokens and the primitives Classes needs, and the shared event row (`EventList`, `EventCard`) with its pure helpers. Browser-only; never imports the bare `@rasika/core` entry, only browser-safe subpaths (`/client`, `shared/timezone`). Web, sabha, admin, classes and talapettige all list it as a dependency, and each Tailwind `content` must include `../ui/src/**/*.{ts,tsx}`

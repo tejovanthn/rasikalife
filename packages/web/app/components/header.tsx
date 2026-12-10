@@ -60,7 +60,7 @@ const SCRIPT_OPTIONS: { value: DisplayScript; label: string }[] = [
 export const Header = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const mobileNavRef = useRef<HTMLElement>(null);
-  const { user } = useAuth();
+  const { user, adminUrl } = useAuth();
   const { script, setScript } = useContext(ScriptContext);
   const { theme, setTheme } = useContext(ThemeContext);
 
@@ -225,16 +225,16 @@ export const Header = () => {
                   {user.role === 'admin' && (
                     <>
                       <DropdownMenuItem asChild>
-                        <Link to="/admin/users" className="flex items-center gap-2">
+                        <a href={`${adminUrl}/users`} className="flex items-center gap-2">
                           <Users className="h-4 w-4" />
                           Manage Users
-                        </Link>
+                        </a>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
-                        <Link to="/admin/data" className="flex items-center gap-2">
+                        <a href={`${adminUrl}/data`} className="flex items-center gap-2">
                           <Database className="h-4 w-4" />
                           Manage Data
-                        </Link>
+                        </a>
                       </DropdownMenuItem>
                     </>
                   )}
@@ -461,22 +461,22 @@ export const Header = () => {
                         )}
                         {user.role === 'admin' && (
                           <>
-                            <Link
-                              to="/admin/users"
+                            <a
+                              href={`${adminUrl}/users`}
                               className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground rounded-md hover:bg-accent"
                               onClick={() => setIsSidebarOpen(false)}
                             >
                               <Users className="h-4 w-4" />
                               Manage Users
-                            </Link>
-                            <Link
-                              to="/admin/data"
+                            </a>
+                            <a
+                              href={`${adminUrl}/data`}
                               className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground rounded-md hover:bg-accent"
                               onClick={() => setIsSidebarOpen(false)}
                             >
                               <Database className="h-4 w-4" />
                               Manage Data
-                            </Link>
+                            </a>
                           </>
                         )}
                         <Form method="post" action="/auth/logout">
