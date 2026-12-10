@@ -964,7 +964,8 @@ export const eventRouter = createTRPCRouter({
       const { eventIds } = await Event.extractAndCreateDrafts(
         existing.posterUploadId ?? existing.id,
         existing.posterUrl,
-        existing.createdBy
+        existing.createdBy,
+        existing.posterHash
       );
       return { eventIds };
     }),

@@ -24,6 +24,8 @@ export const EventEntity = new Entity(
       posterUrl: { type: 'string', required: false },
       posterOgUrl: { type: 'string', required: false },
       posterUploadId: { type: 'string', required: false },
+      // SHA-256 of the poster file, kept so a moderator Re-extract can record it again.
+      posterHash: { type: 'string', required: false },
 
       // Core event data
       title: { type: 'string', required: true },

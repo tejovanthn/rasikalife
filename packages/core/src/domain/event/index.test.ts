@@ -310,6 +310,9 @@ describe('Event', () => {
 
       await queuePosterForRetry(input);
 
+      expect(EventEntity.create).toHaveBeenCalledWith(
+        expect.objectContaining({ posterHash: 'h1' })
+      );
       expect(savePosterHash).toHaveBeenCalledWith(
         expect.objectContaining({ hash: 'h1', eventIds: ['test-id-123'] })
       );
