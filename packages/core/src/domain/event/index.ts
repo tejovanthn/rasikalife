@@ -19,7 +19,7 @@ import type { ExtractionResult } from './extraction';
 import { extractFromPoster } from './gemini';
 import { eventMergeFillPatch } from './merge-fill';
 import { moveConcertLogs, moveRsvps } from './merge-junctions';
-import { savePosterHash } from './poster-hash';
+import { getPosterByHash, savePosterHash } from './poster-hash';
 import type { CreateEventSchema, UpdateEventSchema } from './schema';
 
 // The scraper adds extraction metadata after validation. The public schema leaves it out,
@@ -941,8 +941,17 @@ export async function queuePosterForRetry(input: {
   posterUploadId: string;
   posterUrl: string;
   posterOgUrl?: string;
+  posterHash?: string;
   userId: string;
 }): Promise<{ eventId: string }> {
+  // The same file uploaded again must not add a second placeholder.
+  if (input.posterHash) {
+    const known = await getPosterByHash(input.posterHash);
+    for (const knownId of known?.eventIds ?? []) {
+      const row = await getEvent(knownId);
+      if (row && row.status === 'draft' && !row.deletedAt) return { eventId: knownId };
+    }
+  }
   const id = generateId();
   const now = new Date().toISOString();
   await EventEntity.create({
@@ -957,6 +966,15 @@ export async function queuePosterForRetry(input: {
     status: 'draft',
     createdBy: input.userId,
   }).go();
+  if (input.posterHash) {
+    await savePosterHash({
+      hash: input.posterHash,
+      posterUploadId: input.posterUploadId,
+      posterUrl: input.posterUrl,
+      eventIds: [id],
+      createdBy: input.userId,
+    });
+  }
   return { eventId: id };
 }
 

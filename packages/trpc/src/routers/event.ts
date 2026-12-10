@@ -396,6 +396,7 @@ export const eventRouter = createTRPCRouter({
           posterUploadId: input.posterUploadId,
           posterUrl: input.posterUrl,
           posterOgUrl: input.posterOgUrl,
+          posterHash: input.posterHash,
           userId: ctx.user.id,
         });
         return { queued: true as const };

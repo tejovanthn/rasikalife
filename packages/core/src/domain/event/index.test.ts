@@ -19,9 +19,15 @@ import {
 } from '.';
 import type { CreateEventInput } from '.';
 import { EventEntity } from './entity';
+import { getPosterByHash, savePosterHash } from './poster-hash';
 
 vi.mock('../../utils', () => ({
   generateId: vi.fn(() => 'test-id-123'),
+}));
+
+vi.mock('./poster-hash', () => ({
+  getPosterByHash: vi.fn(),
+  savePosterHash: vi.fn(),
 }));
 
 vi.mock('./entity', () => ({
@@ -287,6 +293,38 @@ describe('Event', () => {
         })
       );
       expect(goMock).toHaveBeenCalled();
+    });
+  });
+
+  describe('queuePosterForRetry dedupe', () => {
+    const input = {
+      posterUploadId: 'up-1',
+      posterUrl: 'https://cdn.example/p.jpg',
+      posterHash: 'h1',
+      userId: 'user-9',
+    };
+
+    it('records the hash so a re-upload is recognised', async () => {
+      vi.mocked(getPosterByHash).mockResolvedValue(null);
+      vi.mocked(EventEntity.create).mockReturnValue({ go: vi.fn().mockResolvedValue({}) } as never);
+
+      await queuePosterForRetry(input);
+
+      expect(savePosterHash).toHaveBeenCalledWith(
+        expect.objectContaining({ hash: 'h1', eventIds: ['test-id-123'] })
+      );
+    });
+
+    it('reuses the live placeholder when the same file comes again', async () => {
+      vi.mocked(getPosterByHash).mockResolvedValue({ eventIds: ['old-1'] } as never);
+      vi.mocked(EventEntity.get).mockReturnValue({
+        go: vi.fn().mockResolvedValue({ data: { id: 'old-1', status: 'draft' } }),
+      } as never);
+
+      const result = await queuePosterForRetry(input);
+
+      expect(result).toEqual({ eventId: 'old-1' });
+      expect(EventEntity.create).not.toHaveBeenCalled();
     });
   });
 
