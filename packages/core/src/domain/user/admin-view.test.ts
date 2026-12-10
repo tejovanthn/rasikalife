@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { maskWhatsapp, toAdminDetail, toAdminListRow, withoutSecrets } from './admin-view';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  maskWhatsapp,
+  recordAdminUserView,
+  toAdminDetail,
+  toAdminListRow,
+  withoutSecrets,
+} from './admin-view';
 
 describe('maskWhatsapp', () => {
   it('shows only the last four digits', () => {
@@ -31,5 +37,19 @@ describe('user shapes', () => {
     expect(JSON.stringify(toAdminListRow(user))).not.toMatch(/9845012345|"T"/);
     expect(toAdminDetail(user).whatsappNumber).toBe('9845012345');
     expect(toAdminDetail(user)).not.toHaveProperty('unsubscribeToken');
+  });
+});
+
+describe('recordAdminUserView', () => {
+  it('writes the audit row with a list diff, which the entity requires', async () => {
+    const createChangeHistory = vi.fn().mockResolvedValue({});
+    vi.doMock('../change-history/service', () => ({ createChangeHistory }));
+
+    await recordAdminUserView('admin1', 'u2');
+
+    expect(createChangeHistory).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'admin1', entityId: 'u2', action: 'view', diff: [] })
+    );
+    vi.doUnmock('../change-history/service');
   });
 });

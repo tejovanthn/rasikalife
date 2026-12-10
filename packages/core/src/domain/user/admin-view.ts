@@ -56,7 +56,9 @@ export async function recordAdminUserView(adminId: string, viewedUserId: string)
     entityId: viewedUserId,
     userId: adminId,
     action: 'view',
-    diff: {},
+    // The entity stores `diff` as a list. `{}` passed the type cast in createChangeHistory and then
+    // failed in ElectroDB, so every user detail page showed "Something went wrong".
+    diff: [],
     comment: 'Admin viewed the full WhatsApp number',
   });
 }
