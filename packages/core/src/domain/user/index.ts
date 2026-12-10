@@ -365,7 +365,9 @@ export {
 export type { NotifyPrefsInput } from './schema';
 export { homeLocationLabel, resolveHomeLocation } from './home-location';
 export {
+  ADMIN_USER_PAGE_SIZE,
   maskWhatsapp,
+  pageAdminUsers,
   recordAdminUserView,
   toAdminDetail,
   toAdminListRow,

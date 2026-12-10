@@ -49,7 +49,7 @@ describe('user router never returns the unsubscribe token', () => {
 
   it('list is an explicit shape with the number masked', async () => {
     user.listAllUsers.mockResolvedValue([stored]);
-    const rows = await admin.list();
+    const { rows } = await admin.list();
     const text = JSON.stringify(rows);
     expect(text).not.toContain('SECRET-TOKEN');
     expect(text).not.toContain('9845012345');

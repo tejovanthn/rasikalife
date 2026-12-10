@@ -39,6 +39,39 @@ export function toAdminListRow(user: User) {
   };
 }
 
+export const ADMIN_USER_PAGE_SIZE = 50;
+
+/**
+ * One page of the admin user list. Users are filtered by `q` (a name or email fragment, case
+ * ignored), sorted by last sign-in with the newest first (never-signed-in last, then by name),
+ * and cut into pages of `ADMIN_USER_PAGE_SIZE`. A page past the end is clamped to the last one.
+ * Pure: the caller loads the users.
+ */
+export function pageAdminUsers(
+  users: User[],
+  params: { q?: string; page?: number; pageSize?: number } = {}
+) {
+  const pageSize = params.pageSize ?? ADMIN_USER_PAGE_SIZE;
+  const q = params.q?.trim().toLowerCase();
+  const matched = q
+    ? users.filter(u => `${u.name} ${u.email}`.toLowerCase().includes(q))
+    : [...users];
+  matched.sort((a, b) => {
+    const byLogin = (b.lastSignedInAt ?? '').localeCompare(a.lastSignedInAt ?? '');
+    return byLogin !== 0 ? byLogin : a.name.localeCompare(b.name);
+  });
+  const pageCount = Math.max(1, Math.ceil(matched.length / pageSize));
+  const page = Math.min(Math.max(1, Math.floor(params.page ?? 1)), pageCount);
+  const start = (page - 1) * pageSize;
+  return {
+    rows: matched.slice(start, start + pageSize).map(toAdminListRow),
+    total: matched.length,
+    page,
+    pageCount,
+    pageSize,
+  };
+}
+
 /** The admin detail view: the list row plus the full WhatsApp number. */
 export function toAdminDetail(user: User) {
   return { ...toAdminListRow(user), whatsappNumber: user.whatsappNumber ?? null };

@@ -338,6 +338,7 @@ QR panel. Copy is in `packages/admin/app/lib/copy.ts` (`ADMIN_COPY` is verbatim 
   table or the bucket (same reasoning as Classes: one write path, one authorisation story). The old
   `/admin/users` and `/admin/data` screens moved here on 2026-12-10 (admin role only, `requireAdmin`);
   the moderator queues stay in `packages/web` under `/moderator/*`.
+- **The Users list is paged and searchable.** `user.list` takes `{ q?, page? }` and returns one page of 50 (`pageAdminUsers`, `@rasika/core/domain/user`): filtered by name or email, newest sign-in first, never-signed-in last. It still scans the whole user table on each call, since no index holds names; revisit if users pass a few thousand.
 - **Routes.** `/qr` (codes, filters, "Assign code" box, batches), `/qr/batches/new`,
   `/qr/batches/:id` (polls every 3 s while `pdfStatus` is `pending`), `/qr/batches/:id/assign` (bulk,
   up to 50, a label per code), `/qr/:code/assign`, `/qr/:code/edit?intent=label|reassign`,

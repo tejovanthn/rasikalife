@@ -1,6 +1,17 @@
-import { Badge, Button, PageTitle, Select, Table, TableScroll, Td, Th, Tr } from '@rasika/ui';
+import {
+  Badge,
+  Button,
+  Input,
+  PageTitle,
+  Select,
+  Table,
+  TableScroll,
+  Td,
+  Th,
+  Tr,
+} from '@rasika/ui';
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
-import { Link, data, useFetcher, useLoaderData } from 'react-router';
+import { Form, Link, data, useFetcher, useLoaderData } from 'react-router';
 import { Chrome } from '~/components/chrome';
 import { createServerClient, errorMessage } from '~/lib/api.server';
 import { requireAdmin } from '~/lib/auth.server';
@@ -12,9 +23,12 @@ export const meta = () => pageMeta(ADMIN_EXTRA_COPY.usersTitle);
 
 export async function loader({ request }: LoaderFunctionArgs) {
   await requireAdmin(request);
+  const url = new URL(request.url);
+  const q = url.searchParams.get('q')?.trim() ?? '';
+  const page = Number.parseInt(url.searchParams.get('page') ?? '1', 10);
   const trpc = await createServerClient(request);
-  const users = await trpc.user.list.query();
-  return data({ users });
+  const result = await trpc.user.list.query({ q: q || undefined, page: page > 0 ? page : 1 });
+  return data({ ...result, q });
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -60,10 +74,23 @@ function RoleForm({ id, name, role }: { id: string; name: string; role: string }
 }
 
 export default function Users() {
-  const { users } = useLoaderData<typeof loader>();
+  const { rows: users, total, page, pageCount, q } = useLoaderData<typeof loader>();
+  const pageLink = (p: number) =>
+    `/users?${new URLSearchParams({ ...(q ? { q } : {}), page: String(p) })}`;
   return (
     <Chrome>
-      <PageTitle className="mb-6">{ADMIN_EXTRA_COPY.usersTitle}</PageTitle>
+      <PageTitle className="mb-4">{ADMIN_EXTRA_COPY.usersTitle}</PageTitle>
+      <Form method="get" className="mb-4 flex max-w-md items-center gap-2">
+        <Input
+          name="q"
+          defaultValue={q}
+          placeholder="Search name or email"
+          aria-label="Search users"
+        />
+        <Button type="submit" variant="outline">
+          Search
+        </Button>
+      </Form>
       <TableScroll>
         <Table>
           <thead>
@@ -98,6 +125,24 @@ export default function Users() {
           </tbody>
         </Table>
       </TableScroll>
+      {users.length === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">No users match.</p>
+      ) : null}
+      <nav aria-label="Pages" className="mt-4 flex items-center gap-4 text-sm">
+        {page > 1 ? (
+          <Link to={pageLink(page - 1)} className="underline">
+            Previous
+          </Link>
+        ) : null}
+        <span className="text-muted-foreground">
+          Page {page} of {pageCount} ({total} users)
+        </span>
+        {page < pageCount ? (
+          <Link to={pageLink(page + 1)} className="underline">
+            Next
+          </Link>
+        ) : null}
+      </nav>
     </Chrome>
   );
 }

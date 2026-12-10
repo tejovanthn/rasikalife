@@ -22,9 +22,15 @@ export const userRouter = createTRPCRouter({
   }),
 
   // Explicit row shape, WhatsApp masked. Never the token, never a full number.
-  list: adminProcedure.query(async () => {
-    return (await User.listAllUsers()).map(User.toAdminListRow);
-  }),
+  // One page, filtered by `q` (name or email). The table is scanned each call: there is no
+  // name index, and the user table is small.
+  list: adminProcedure
+    .input(
+      z
+        .object({ q: z.string().max(100).optional(), page: z.number().int().min(1).optional() })
+        .optional()
+    )
+    .query(async ({ input }) => User.pageAdminUsers(await User.listAllUsers(), input ?? {})),
 
   // The only place a full WhatsApp number leaves the server, for admins. Each view is audited
   // (ChangeHistory, entityType `user`, action `view`) before the number is returned.
