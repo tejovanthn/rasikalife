@@ -185,7 +185,7 @@ async function fetchImageAsBase64(url: string): Promise<ImageData> {
 /** What the hint is, as told to the model. Callers with a non-Instagram source pass their own. */
 const DEFAULT_HINT_LABEL = 'Instagram auto-generated caption';
 
-const PRIMARY_MODEL = 'gemini-2.5-flash';
+const PRIMARY_MODEL = 'gemini-flash-latest';
 /** Used once, after the primary model keeps failing with a transient error. */
 const FALLBACK_MODEL = 'gemini-2.5-flash-lite';
 /** Waits before each retry on the primary model. Short: the caller is a Lambda behind a web request. */

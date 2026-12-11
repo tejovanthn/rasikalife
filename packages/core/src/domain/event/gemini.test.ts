@@ -409,7 +409,7 @@ describe('extractFromPoster', () => {
 
       expect(result.events).toHaveLength(1);
       const models = mockGenerateContent.mock.calls.map(([arg]) => arg.model);
-      expect(models.every(m => m === 'gemini-2.5-flash')).toBe(true);
+      expect(models.every(m => m === 'gemini-flash-latest')).toBe(true);
     });
 
     it('falls back to the second model after the retries run out', async () => {
@@ -428,10 +428,10 @@ describe('extractFromPoster', () => {
 
       const models = mockGenerateContent.mock.calls.map(([arg]) => arg.model);
       expect(models).toEqual([
-        'gemini-2.5-flash',
-        'gemini-2.5-flash',
-        'gemini-2.5-flash',
-        'gemini-2.5-flash',
+        'gemini-flash-latest',
+        'gemini-flash-latest',
+        'gemini-flash-latest',
+        'gemini-flash-latest',
         'gemini-2.5-flash-lite',
       ]);
     });
