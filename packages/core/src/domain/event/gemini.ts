@@ -185,6 +185,41 @@ async function fetchImageAsBase64(url: string): Promise<ImageData> {
 /** What the hint is, as told to the model. Callers with a non-Instagram source pass their own. */
 const DEFAULT_HINT_LABEL = 'Instagram auto-generated caption';
 
+const PRIMARY_MODEL = 'gemini-2.5-flash';
+/** Used once, after the primary model keeps failing with a transient error. */
+const FALLBACK_MODEL = 'gemini-2.5-flash-lite';
+/** Waits before each retry on the primary model. Short: the caller is a Lambda behind a web request. */
+export const RETRY_DELAYS_MS = [1000, 3000];
+const TRANSIENT_STATUSES = new Set([500, 502, 503, 504]);
+
+function isTransient(error: unknown): boolean {
+  const status = (error as { status?: unknown })?.status;
+  return typeof status === 'number' && TRANSIENT_STATUSES.has(status);
+}
+
+type GenerateParams = Parameters<GoogleGenAI['models']['generateContent']>[0];
+
+/**
+ * Gemini answers 503 "high demand" in short spikes. Retry the primary model with a delay, then
+ * try the fallback model once. 429 is not retried: callers (crawl-extract) read it to wait out a
+ * per-minute limit or stop on the daily quota.
+ */
+async function generateWithRetry(ai: GoogleGenAI, params: Omit<GenerateParams, 'model'>) {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
+    try {
+      return await ai.models.generateContent({ ...params, model: PRIMARY_MODEL });
+    } catch (error) {
+      if (!isTransient(error)) throw error;
+      lastError = error;
+      const delay = RETRY_DELAYS_MS[attempt];
+      if (delay !== undefined) await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+  console.error('[Gemini] primary model kept failing; trying fallback', lastError);
+  return ai.models.generateContent({ ...params, model: FALLBACK_MODEL });
+}
+
 async function callGemini(
   ai: GoogleGenAI,
   prompt: string,
@@ -192,8 +227,7 @@ async function callGemini(
   hint?: string,
   hintLabel = DEFAULT_HINT_LABEL
 ): Promise<string> {
-  const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash',
+  const response = await generateWithRetry(ai, {
     contents: [
       {
         role: 'user',
@@ -314,8 +348,7 @@ export async function extractFromSocialPost(input: SocialPostInput): Promise<Ext
     }
   }
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash',
+  const response = await generateWithRetry(ai, {
     contents: [{ role: 'user', parts }],
     config: {
       responseMimeType: 'application/json',

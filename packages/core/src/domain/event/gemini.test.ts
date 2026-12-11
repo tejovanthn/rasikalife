@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { todayInTimeZone } from '../../shared/timezone';
 import { extractFromPoster } from './gemini';
 import { DEFAULT_EVENT_TIMEZONE } from './schema';
@@ -377,5 +377,72 @@ describe('extractFromPoster', () => {
     expect(result.isFestival).toBe(false);
     expect(result.confidence).toBe(0.5);
     expect(result.events[0].artists).toEqual([]);
+  });
+
+  describe('transient Gemini errors', () => {
+    const unavailable = Object.assign(new Error('high demand'), { status: 503 });
+    const classification = { text: JSON.stringify(singleEventClassification) };
+    const extraction = { text: JSON.stringify(singleEventExtraction) };
+
+    beforeEach(() => {
+      mockGenerateContent.mockReset();
+      mockFetch.mockReset();
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('retries a 503 on the primary model and then succeeds', async () => {
+      mockImageFetch();
+      mockGenerateContent
+        .mockRejectedValueOnce(unavailable)
+        .mockResolvedValueOnce(classification)
+        .mockRejectedValueOnce(unavailable)
+        .mockRejectedValueOnce(unavailable)
+        .mockResolvedValueOnce(extraction);
+
+      const pending = extractFromPoster('https://example.com/poster.jpg');
+      await vi.runAllTimersAsync();
+      const result = await pending;
+
+      expect(result.events).toHaveLength(1);
+      const models = mockGenerateContent.mock.calls.map(([arg]) => arg.model);
+      expect(models.every(m => m === 'gemini-2.5-flash')).toBe(true);
+    });
+
+    it('falls back to the second model after the retries run out', async () => {
+      mockImageFetch();
+      mockGenerateContent
+        .mockResolvedValueOnce(classification)
+        .mockRejectedValueOnce(unavailable)
+        .mockRejectedValueOnce(unavailable)
+        .mockRejectedValueOnce(unavailable)
+        .mockResolvedValueOnce(extraction);
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const pending = extractFromPoster('https://example.com/poster.jpg');
+      await vi.runAllTimersAsync();
+      await pending;
+
+      const models = mockGenerateContent.mock.calls.map(([arg]) => arg.model);
+      expect(models).toEqual([
+        'gemini-2.5-flash',
+        'gemini-2.5-flash',
+        'gemini-2.5-flash',
+        'gemini-2.5-flash',
+        'gemini-2.5-flash-lite',
+      ]);
+    });
+
+    it('does not retry a 429', async () => {
+      mockImageFetch();
+      mockGenerateContent.mockRejectedValue(Object.assign(new Error('quota'), { status: 429 }));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      await expect(extractFromPoster('https://example.com/poster.jpg')).rejects.toThrow('quota');
+      expect(mockGenerateContent).toHaveBeenCalledTimes(1);
+    });
   });
 });
