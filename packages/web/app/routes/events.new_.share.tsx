@@ -56,8 +56,8 @@ type FileResult = {
   eventIds: string[];
   festivalId?: string;
   posterUrl?: string;
-  /** Extraction failed; the server kept the poster for a moderator. */
-  queued?: boolean;
+  /** A worker is still reading this poster; `/events/new` waits for it. */
+  jobId?: string;
 };
 
 async function processSharedFile(file: File, client: ServerClient): Promise<FileResult> {
@@ -82,17 +82,12 @@ async function processSharedFile(file: File, client: ServerClient): Promise<File
   });
   if (!res.ok) throw new Error(`S3 upload failed: ${res.status}`);
 
-  const extracted = await client.event.extractFromPoster.mutate({
+  const { jobId } = await client.event.startPosterExtraction.mutate({
     posterUploadId: upload.uploadId,
     posterUrl: upload.posterUrl,
     posterHash: hash,
   });
-  if (extracted.queued) return { eventIds: [], posterUrl: upload.posterUrl, queued: true };
-  return {
-    eventIds: extracted.eventIds,
-    festivalId: extracted.festivalId,
-    posterUrl: upload.posterUrl,
-  };
+  return { eventIds: [], posterUrl: upload.posterUrl, jobId };
 }
 
 // ---------- Loader ----------
@@ -143,16 +138,17 @@ export const action: ActionFunction = async ({ request }) => {
     .reverse()
     .find(r => r.posterUrl)?.posterUrl;
 
-  const queued = successful.some(r => r.queued);
+  const jobIds = successful.flatMap(r => r.jobId ?? []);
 
-  if (!eventIds.length && !festivalId)
-    return redirect(queued ? '/events/new?queued=1' : '/events/new');
+  if (!eventIds.length && !festivalId && !jobIds.length) return redirect('/events/new');
 
   const params = new URLSearchParams();
   if (festivalId) params.set('festivalId', festivalId);
   for (const id of eventIds) params.append('eventId', id);
   if (posterUrl) params.set('posterUrl', posterUrl);
-  return redirect(`/events/new/verify?${params}`);
+  if (!jobIds.length) return redirect(`/events/new/verify?${params}`);
+  for (const id of jobIds) params.append('job', id);
+  return redirect(`/events/new?${params}`);
 };
 
 // ---------- Component ----------

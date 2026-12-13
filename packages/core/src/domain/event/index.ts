@@ -20,6 +20,7 @@ import { extractFromPoster } from './gemini';
 import { eventMergeFillPatch } from './merge-fill';
 import { moveConcertLogs, moveRsvps } from './merge-junctions';
 import { getPosterByHash, savePosterHash } from './poster-hash';
+import { runPosterJob } from './poster-job';
 import type { CreateEventSchema, UpdateEventSchema } from './schema';
 
 // The scraper adds extraction metadata after validation. The public schema leaves it out,
@@ -980,6 +981,31 @@ export async function queuePosterForRetry(input: {
   return { eventId: id };
 }
 
+/** The worker's half of a poster upload (see `poster-job.ts`). */
+export async function runPosterExtraction(jobId: string): Promise<void> {
+  await runPosterJob(jobId, {
+    extract: job =>
+      extractAndCreateDrafts(
+        job.posterUploadId,
+        job.posterUrl,
+        job.createdBy,
+        job.posterHash,
+        job.existingFestivalId,
+        undefined,
+        undefined,
+        job.posterOgUrl
+      ),
+    queue: job =>
+      queuePosterForRetry({
+        posterUploadId: job.posterUploadId,
+        posterUrl: job.posterUrl,
+        posterOgUrl: job.posterOgUrl,
+        posterHash: job.posterHash,
+        userId: job.createdBy,
+      }),
+  });
+}
+
 export async function listApprovedEvents(params?: {
   limit?: number;
   nextToken?: string;
@@ -1098,6 +1124,7 @@ export async function getEventsByIds(ids: string[]): Promise<Event[]> {
 export { extractFromPoster, extractFromSocialPost } from './gemini';
 export type { SocialPostInput } from './gemini';
 export { getPosterByHash } from './poster-hash';
+export { createPosterJob, failPosterJob, getPosterJob } from './poster-job';
 export { getUploadUrl, uploadPosterFromBuffer } from './s3';
 export type { Event } from './entity';
 export type { ExtractionResult } from './extraction';

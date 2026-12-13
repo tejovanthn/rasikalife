@@ -5,6 +5,7 @@ import { ArtistClaim, Auth, ClassInvite, User } from '@rasika/core';
 import { handle } from 'hono/aws-lambda';
 // import sharp from 'sharp';
 import { Resource } from 'sst';
+import { signInErrorPage } from './error-page';
 
 const s3Client = new S3Client({});
 
@@ -84,17 +85,7 @@ const app = issuer({
       scopes: ['openid', 'email', 'profile'],
     }),
   },
-  // Add error handler to log OAuth errors
-  error(ctx, error) {
-    console.error('[issuer] OAuth error:', {
-      error: error.error,
-      description: error.description,
-      url: ctx.req.url,
-      headers: Object.fromEntries(ctx.req.raw.headers.entries()),
-    });
-    // Continue with default error handling
-    return ctx.error(error.error, error.description);
-  },
+  error: signInErrorPage,
   subjects: Auth.subjects,
   async success(ctx, value) {
     if (value.provider === 'google') {

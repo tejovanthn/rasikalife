@@ -7,6 +7,7 @@ import { useAuth } from '~/components/auth-context';
 import { Button } from '~/components/ui/button';
 import { AnalyticsEvent, trackEvent } from '~/lib/analytics';
 import { requireUser } from '~/lib/auth.server';
+import { waitForPosterJob } from '~/lib/poster-job';
 import { generateFestivalUrl } from '~/lib/url-slug';
 
 export async function loader({ request }: { request: Request }) {
@@ -70,10 +71,7 @@ export default function NewEvent() {
   const [processingIndex, setProcessingIndex] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [searchParams] = useSearchParams();
-  const [queuedNotice, setQueuedNotice] = useState<string | null>(
-    // The share-target flow lands here with ?queued=1 when it could not read a poster.
-    searchParams.get('queued') === '1' ? QUEUED_NOTICE_ONE : null
-  );
+  const [queuedNotice, setQueuedNotice] = useState<string | null>(null);
   const [duplicateInfo, setDuplicateInfo] = useState<DuplicateInfo | null>(null);
   const [extractingMessage, setExtractingMessage] = useState('Identifying poster type...');
   const [urlInput, setUrlInput] = useState('');
@@ -269,22 +267,24 @@ export default function NewEvent() {
             }),
           });
 
-          if (messageTimerRef.current) clearTimeout(messageTimerRef.current);
-
           if (!extractResponse.ok) {
             const err = await extractResponse.json().catch(() => null);
             throw new Error(err?.error || 'Failed to extract event details');
           }
 
-          const extracted = await extractResponse.json();
-          if (extracted.queued) {
+          const { jobId } = await extractResponse.json();
+          const extracted = await waitForPosterJob(jobId);
+          if (messageTimerRef.current) clearTimeout(messageTimerRef.current);
+          if (extracted.status === 'failed') {
+            throw new Error(extracted.error || 'Failed to extract event details');
+          }
+          if (extracted.status === 'queued') {
             // The server could not read this poster. It kept the poster for a moderator.
             queuedCount++;
             continue;
           }
-          const { festivalId: extractedFestivalId, eventIds } = extracted;
-          if (extractedFestivalId) lastFestivalId = extractedFestivalId;
-          allEventIds.push(...eventIds);
+          if (extracted.festivalId) lastFestivalId = extracted.festivalId;
+          allEventIds.push(...extracted.eventIds);
         } catch (err) {
           if (messageTimerRef.current) clearTimeout(messageTimerRef.current);
           errorCount++;
@@ -338,6 +338,45 @@ export default function NewEvent() {
       toast.error(message);
     }
   };
+
+  // The share-target flow lands here with one `job` per poster it started.
+  const resumed = useRef(false);
+  useEffect(() => {
+    const jobIds = searchParams.getAll('job');
+    if (!jobIds.length || resumed.current) return;
+    resumed.current = true;
+    setStep('extracting');
+    setExtractingMessage('Extracting event details...');
+
+    (async () => {
+      const results = await Promise.allSettled(jobIds.map(id => waitForPosterJob(id)));
+      const jobs = results.flatMap(r => (r.status === 'fulfilled' ? [r.value] : []));
+      const eventIds = [...searchParams.getAll('eventId'), ...jobs.flatMap(j => j.eventIds)];
+      const resolvedFestivalId =
+        jobs.find(j => j.festivalId)?.festivalId ?? searchParams.get('festivalId') ?? undefined;
+
+      if (eventIds.length || resolvedFestivalId) {
+        navigateToVerify({
+          posterUrl: searchParams.get('posterUrl') ?? '',
+          festivalId: resolvedFestivalId,
+          eventIds,
+        });
+        return;
+      }
+      if (jobs.some(j => j.status === 'queued')) {
+        setQueuedNotice(QUEUED_NOTICE_ONE);
+        setStep('idle');
+        return;
+      }
+      const rejected = results.find(r => r.status === 'rejected');
+      setError(
+        jobs.find(j => j.error)?.error ??
+          rejected?.reason?.message ??
+          'Failed to extract event details'
+      );
+      setStep('error');
+    })();
+  });
 
   const handleExtractFromUrl = async () => {
     if (!isInstagramPostUrl(urlInput)) return;
@@ -544,7 +583,7 @@ export default function NewEvent() {
       {step === 'extracting' && (
         <p className="mt-4 text-sm text-muted-foreground text-center">
           {extractingMessage}
-          {progressLabel} This may take a few seconds...
+          {progressLabel} This can take a few minutes...
         </p>
       )}
 

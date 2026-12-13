@@ -63,27 +63,25 @@ export const action: ActionFunction = async ({ request }) => {
 
   if (body.intent === 'extract') {
     try {
-      const result = await serverClient.event.extractFromPoster.mutate({
+      const result = await serverClient.event.startPosterExtraction.mutate({
         posterUploadId: body.posterUploadId,
         posterUrl: body.posterUrl,
-        posterHash: body.posterHash,
+        posterHash: body.posterHash ?? undefined,
         existingFestivalId: body.existingFestivalId,
       });
-      if (result.queued) return data({ queued: true });
-      return data({
-        extraction: result.extraction,
-        festivalId: result.festivalId,
-        eventIds: result.eventIds,
-      });
+      return data(result);
     } catch (error) {
-      console.error('[API] Failed to extract from poster:', error);
-      const message =
-        error instanceof Error && error.message.includes('GEMINI_API_KEY')
-          ? 'AI extraction service is not configured. Please contact support.'
-          : error instanceof Error && error.message.includes('fetch')
-            ? 'Could not retrieve the uploaded image. Please try again.'
-            : 'Failed to extract event details from the poster. Please try again or enter details manually.';
-      return data({ error: message }, { status: 500 });
+      console.error('[API] Failed to start poster extraction:', error);
+      return data({ error: 'Failed to read the poster. Please try again.' }, { status: 500 });
+    }
+  }
+
+  if (body.intent === 'extractStatus') {
+    try {
+      return data(await serverClient.event.posterExtractionStatus.query({ jobId: body.jobId }));
+    } catch (error) {
+      console.error('[API] Failed to check poster extraction:', error);
+      return data({ error: 'Failed to check the poster' }, { status: 500 });
     }
   }
 

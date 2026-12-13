@@ -362,7 +362,9 @@ export const eventRouter = createTRPCRouter({
     .input(z.object({ fileName: z.string(), contentType: z.string() }))
     .mutation(({ input }) => Event.getUploadUrl(input.fileName, input.contentType)),
 
-  extractFromPoster: editorProcedure
+  // Reading a poster outlives a web request, so this only starts the job. The page asks
+  // `posterExtractionStatus` until it ends.
+  startPosterExtraction: editorProcedure
     .input(
       z.object({
         posterUploadId: z.string(),
@@ -373,34 +375,41 @@ export const eventRouter = createTRPCRouter({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      try {
-        const result = await Event.extractAndCreateDrafts(
-          input.posterUploadId,
-          input.posterUrl,
-          ctx.user.id,
-          input.posterHash,
-          input.existingFestivalId,
-          undefined,
-          undefined,
-          input.posterOgUrl
-        );
-        return { queued: false as const, ...result };
-      } catch (error) {
-        // A moderator sees the error and retries by hand. Anyone else gets the poster saved
-        // as a draft, which a moderator re-extracts from the draft queue.
-        const isModerator =
-          ctx.user.role === Auth.ROLE.MODERATOR || ctx.user.role === Auth.ROLE.ADMIN;
-        if (isModerator) throw error;
-        console.error('[event.extractFromPoster] extraction failed; queued for retry', error);
-        await Event.queuePosterForRetry({
-          posterUploadId: input.posterUploadId,
-          posterUrl: input.posterUrl,
-          posterOgUrl: input.posterOgUrl,
-          posterHash: input.posterHash,
-          userId: ctx.user.id,
-        });
-        return { queued: true as const };
+      const { jobId, isNew } = await Event.createPosterJob({
+        ...input,
+        userId: ctx.user.id,
+        isModerator: ctx.user.role === Auth.ROLE.MODERATOR || ctx.user.role === Auth.ROLE.ADMIN,
+      });
+      if (isNew) {
+        try {
+          await lambdaClient.send(
+            new InvokeCommand({
+              FunctionName: process.env.POSTER_EXTRACT_FUNCTION_NAME,
+              InvocationType: 'Event',
+              Payload: Buffer.from(JSON.stringify({ jobId })),
+            })
+          );
+        } catch (error) {
+          await Event.failPosterJob(jobId);
+          throw error;
+        }
       }
+      return { jobId };
+    }),
+
+  posterExtractionStatus: editorProcedure
+    .input(z.object({ jobId: z.string().min(1) }))
+    .query(async ({ ctx, input }) => {
+      const job = await Event.getPosterJob(input.jobId);
+      if (!job || job.createdBy !== ctx.user.id) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Upload not found' });
+      }
+      return {
+        status: job.status,
+        festivalId: job.festivalId,
+        eventIds: job.eventIds ?? [],
+        error: job.error,
+      };
     }),
 
   extractFromInstagramUrl: editorProcedure

@@ -10,6 +10,23 @@ import { privateFilesBucket, qrRenderQueue } from './qr';
 import { searchBucket, searchReindexFunction } from './search';
 import { siteCacheEnvironment, siteCachePermissions } from './site-cache';
 
+// Reads an uploaded poster with Gemini. It runs on its own because that takes longer than a web
+// request may. No retries: a second run of a timed-out job could add the drafts twice.
+const posterExtractFunction = new sst.aws.Function('PosterExtract', {
+  handler: 'packages/trpc/src/poster-extract.handler',
+  memory: '1024 MB',
+  timeout: '5 minutes',
+  retries: 0,
+  link: [database, eventPostersBucket],
+  permissions: siteCachePermissions,
+  environment: {
+    ...siteCacheEnvironment,
+    DYNAMODB_TABLE: database.name,
+    AWS_REGION: undefined,
+    GEMINI_API_KEY: geminiApiKey.value,
+  },
+});
+
 const trpc = new sst.aws.Function('RasikaTRPC', {
   url: true,
   link: [
@@ -25,6 +42,7 @@ const trpc = new sst.aws.Function('RasikaTRPC', {
     unsubscribeSecret,
     privateFilesBucket,
     qrRenderQueue,
+    posterExtractFunction,
   ],
   handler: './packages/trpc/src/index.handler',
   timeout: '5 minutes',
@@ -40,6 +58,7 @@ const trpc = new sst.aws.Function('RasikaTRPC', {
     GEMINI_API_KEY: geminiApiKey.value,
     EVENT_POSTERS_CDN_URL: eventPostersCdn.url,
     SEARCH_REINDEX_FUNCTION_NAME: searchReindexFunction.name,
+    POSTER_EXTRACT_FUNCTION_NAME: posterExtractFunction.name,
     INSTAGRAM_SCRAPER_FUNCTION_NAME: instagramScraperFunction.name,
     INSTAGRAM_IMAGE_FETCHER_FUNCTION_NAME: instagramImageFetcherFunction.name,
     CLASS_UPLOADS_BUCKET: classUploadsBucket.name,
