@@ -20,7 +20,7 @@ export const PANCHARATNA = [
     title: 'Jagadananda Karaka',
     raga: 'Nata',
     path: composition('jagadananda-karaka-38avTX3PDSFtX7jhxzyy4rY3dJu'),
-    ragaPath: raga('nattai-38avAgF80ajaZvN1iYHlzMbVHsJ'),
+    ragaPath: raga('naattai-38avAgF80ajaZvN1iYHlzMbVHsJ'),
   },
   {
     title: 'Duduku Gala',
@@ -44,7 +44,7 @@ export const PANCHARATNA = [
     title: 'Endaro Mahanubhavulu',
     raga: 'Sri',
     path: composition('endaro-mahanubhavu-38avRV3Vh5VQ7DmxegQIOsk0d4q'),
-    ragaPath: raga('sri-38avEoBSpYYp4h0XcLOqxlEf7Ts'),
+    ragaPath: raga('shree-38avEoBSpYYp4h0XcLOqxlEf7Ts'),
   },
 ];
 
