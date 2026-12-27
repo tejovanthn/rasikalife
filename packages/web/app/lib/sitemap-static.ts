@@ -14,6 +14,7 @@ export const STATIC_SITEMAP_PAGES: StaticSitemapPage[] = [
   { path: '/venues', changefreq: 'weekly', priority: 0.7 },
   { path: '/organisers', changefreq: 'weekly', priority: 0.7 },
   { path: '/festivals', changefreq: 'weekly', priority: 0.7 },
+  { path: '/thyagaraja-aradhana', changefreq: 'weekly', priority: 0.7 },
   { path: '/carnatic', changefreq: 'weekly', priority: 0.8 },
   { path: '/carnatic/compositions', changefreq: 'weekly', priority: 0.7 },
   { path: '/carnatic/ragas', changefreq: 'weekly', priority: 0.7 },

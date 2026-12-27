@@ -108,6 +108,12 @@ export default function CarnaticIndex() {
         </div>
       </section>
 
+      <p className="mb-12">
+        <Link to="/thyagaraja-aradhana" className="underline">
+          Thyagaraja Aradhana 2027: Pancharatna day is 26 January
+        </Link>
+      </p>
+
       {/* Recent Compositions */}
       <section className="mb-12">
         <SectionHeader title="Recent Compositions" viewAllPath="/carnatic/compositions" />
