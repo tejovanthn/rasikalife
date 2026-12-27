@@ -18,9 +18,7 @@ const posterExtractFunction = new sst.aws.Function('PosterExtract', {
   timeout: '5 minutes',
   retries: 0,
   link: [database, eventPostersBucket],
-  permissions: siteCachePermissions,
   environment: {
-    ...siteCacheEnvironment,
     DYNAMODB_TABLE: database.name,
     AWS_REGION: undefined,
     GEMINI_API_KEY: geminiApiKey.value,

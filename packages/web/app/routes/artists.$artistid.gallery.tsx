@@ -1,4 +1,4 @@
-import { type HeadersFunction, type LoaderFunction, type MetaFunction, data } from 'react-router';
+import { type LoaderFunction, type MetaFunction, data } from 'react-router';
 import { Link, useLoaderData, useParams, useSearchParams } from 'react-router';
 // Unauthenticated client: this subroute renders only public photos and carries no
 // per-viewer chrome, so it is safe to fetch without a session and to cache publicly.
@@ -8,7 +8,6 @@ import { client } from '~/api.server';
 import { EntityPagination } from '~/components/EntityPagination';
 import { EmptyState } from '~/components/shared/EmptyState';
 import { BreadcrumbStructuredData } from '~/components/structured-data';
-import { PRIVATE_PAGE_CACHE_CONTROL, publicPageCacheControl } from '~/lib/auth.server';
 import { ApplicationError, ErrorCode } from '~/lib/errors';
 import { staleSlugRedirect } from '~/lib/stale-slug-redirect';
 import { generateArtistUrl, parseSlug } from '~/lib/url-slug';
@@ -23,14 +22,6 @@ interface GalleryPhoto {
   width?: number;
   height?: number;
 }
-
-// This page's own content is identical for every viewer, but the document it ships in is
-// not: the root loader renders the signed-in viewer's name and email into the header. The
-// loader decides per request (see publicPageCacheControl); this only forwards the decision,
-// defaulting to private so a loader that somehow set nothing is never shared-cached.
-export const headers: HeadersFunction = ({ loaderHeaders }) => ({
-  'Cache-Control': loaderHeaders.get('Cache-Control') ?? PRIVATE_PAGE_CACHE_CONTROL,
-});
 
 export const meta: MetaFunction = ({ data }) => {
   const loaderData = data as
@@ -81,16 +72,13 @@ export const loader: LoaderFunction = async ({ params, request }) => {
       nextToken: nextToken || undefined,
     });
 
-    return data(
-      {
-        artist,
-        photos: result.items,
-        hasMore: result.hasMore,
-        nextToken: result.nextToken,
-        prevToken: nextToken,
-      },
-      { headers: { 'Cache-Control': await publicPageCacheControl(request) } }
-    );
+    return data({
+      artist,
+      photos: result.items,
+      hasMore: result.hasMore,
+      nextToken: result.nextToken,
+      prevToken: nextToken,
+    });
   } catch (error) {
     if (error instanceof Response) throw error;
     console.error('Failed to load artist gallery:', error);

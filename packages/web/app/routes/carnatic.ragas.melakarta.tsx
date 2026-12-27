@@ -1,17 +1,12 @@
 import { fromItrans } from '@rasika/core/utils/transliteration';
-import { type HeadersFunction, type LoaderFunction, type MetaFunction, data } from 'react-router';
+import { type LoaderFunction, type MetaFunction, data } from 'react-router';
 import { Link, useLoaderData } from 'react-router';
 import { BreadcrumbStructuredData } from '~/components/structured-data';
-import { PRIVATE_PAGE_CACHE_CONTROL, publicPageCacheControl } from '~/lib/auth.server';
 import { type MelakartaRow, melakartaListMeta, melakartaRows } from '~/lib/hub-lists';
 import { MELAKARTA_LINKS } from '~/lib/melakarta-links';
 import { generateRagaUrl } from '~/lib/url-slug';
 import { titleCaseName } from '~/lib/utils';
 import { scriptSessionResolver } from '~/sessions.server';
-
-export const headers: HeadersFunction = ({ loaderHeaders }) => ({
-  'Cache-Control': loaderHeaders.get('Cache-Control') ?? PRIVATE_PAGE_CACHE_CONTROL,
-});
 
 export const loader: LoaderFunction = async ({ request }) => {
   const script = await scriptSessionResolver.getScript(request);
@@ -20,7 +15,7 @@ export const loader: LoaderFunction = async ({ request }) => {
     displayName: titleCaseName(fromItrans(r.name, script)),
     url: generateRagaUrl(r.name, r.id),
   }));
-  return data({ rows }, { headers: { 'Cache-Control': await publicPageCacheControl(request) } });
+  return data({ rows });
 };
 
 export const meta: MetaFunction = () => {

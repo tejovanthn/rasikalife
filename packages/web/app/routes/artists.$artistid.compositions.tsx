@@ -1,5 +1,5 @@
 import type { CompositionWithRelations } from '@rasika/core/types/entities';
-import { type HeadersFunction, type LoaderFunction, type MetaFunction, data } from 'react-router';
+import { type LoaderFunction, type MetaFunction, data } from 'react-router';
 import { Link, useLoaderData, useLocation, useNavigate, useSearchParams } from 'react-router';
 // Unauthenticated client: this subroute renders only public composition data and no
 // per-viewer chrome, so it is safe to fetch without a session and cache publicly.
@@ -8,21 +8,12 @@ import { CompositionCard } from '~/components/CompositionCard';
 import { EntityPagination } from '~/components/EntityPagination';
 import { EmptyState } from '~/components/shared/EmptyState';
 import { BreadcrumbStructuredData } from '~/components/structured-data';
-import { PRIVATE_PAGE_CACHE_CONTROL, publicPageCacheControl } from '~/lib/auth.server';
 import { compositionCardView } from '~/lib/composition-card-view';
 import { ApplicationError, ErrorCode } from '~/lib/errors';
 import { composerCompositionsMeta } from '~/lib/hub-lists';
 import { staleSlugRedirect } from '~/lib/stale-slug-redirect';
 import { generateArtistUrl, parseSlug } from '~/lib/url-slug';
 import { scriptSessionResolver } from '~/sessions.server';
-
-// This page's own content is identical for every viewer, but the document it ships in is
-// not: the root loader renders the signed-in viewer's name and email into the header. The
-// loader decides per request (see publicPageCacheControl); this only forwards the decision,
-// defaulting to private so a loader that somehow set nothing is never shared-cached.
-export const headers: HeadersFunction = ({ loaderHeaders }) => ({
-  'Cache-Control': loaderHeaders.get('Cache-Control') ?? PRIVATE_PAGE_CACHE_CONTROL,
-});
 
 export const meta: MetaFunction = ({ data }) => {
   const loaderData = data as
@@ -82,16 +73,13 @@ export const loader: LoaderFunction = async ({ params, request }) => {
 
     const script = await scriptSessionResolver.getScript(request);
 
-    return data(
-      {
-        artist,
-        compositions: result.items.map(c => compositionCardView(c, script)),
-        hasMore: result.hasMore,
-        nextToken: result.nextToken,
-        prevToken: nextToken,
-      },
-      { headers: { 'Cache-Control': await publicPageCacheControl(request) } }
-    );
+    return data({
+      artist,
+      compositions: result.items.map(c => compositionCardView(c, script)),
+      hasMore: result.hasMore,
+      nextToken: result.nextToken,
+      prevToken: nextToken,
+    });
   } catch (error) {
     if (error instanceof Response) throw error;
     console.error('Failed to load artist compositions:', error);

@@ -7,7 +7,10 @@ import { EmptyState } from '~/components/shared/EmptyState';
 import { BreadcrumbStructuredData } from '~/components/structured-data';
 import { Badge } from '~/components/ui/badge';
 import { Card, CardContent } from '~/components/ui/card';
+import { cacheConcertPage, forwardCacheControl } from '~/lib/page-cache';
 import { generateFestivalUrl } from '~/lib/url-slug';
+
+export const headers = forwardCacheControl;
 
 export const loader: LoaderFunction = async ({ request }) => {
   const url = new URL(request.url);
@@ -20,12 +23,15 @@ export const loader: LoaderFunction = async ({ request }) => {
       nextToken: nextToken || undefined,
     });
 
-    return data({
-      festivals: result.items,
-      nextToken: result.nextToken,
-      hasMore: result.hasMore,
-      currentPage: page,
-    });
+    return data(
+      {
+        festivals: result.items,
+        nextToken: result.nextToken,
+        hasMore: result.hasMore,
+        currentPage: page,
+      },
+      { headers: { 'Cache-Control': cacheConcertPage(request, result.items.length > 0) } }
+    );
   } catch (error) {
     console.error('Failed to load festivals:', error);
     throw new Response('Failed to load festivals', { status: 500 });

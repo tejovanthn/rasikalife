@@ -50,10 +50,11 @@ import {
 } from '~/lib/artist-display';
 import { artistMetaDescription, artistMetaTitle } from '~/lib/artist-display';
 import { type EventMeta, artistEventRow } from '~/lib/artist-events';
-import { PRIVATE_PAGE_CACHE_CONTROL, PUBLIC_PAGE_CACHE_CONTROL, getUser } from '~/lib/auth.server';
+import { getUser } from '~/lib/auth.server';
 import { ApplicationError, ErrorCode } from '~/lib/errors';
 import { completePendingFollow, isFollowing } from '~/lib/follow.server';
 import { artistOgImageUrl } from '~/lib/og';
+import { cacheConcertPage, forwardCacheControl } from '~/lib/page-cache';
 import { staleSlugRedirect } from '~/lib/stale-slug-redirect';
 import {
   generateArtistUrl,
@@ -179,7 +180,7 @@ export async function loader({
     // Posters are the page's main visual layer, and the EventArtist junction copies the title
     // and start time but not posterUrl, so the teaser's events have to be read back. One
     // BatchGetItem for the whole teaser, not a point read each, and only for the handful of
-    // ids actually rendered. The anonymous document is edge-cached for 120s on top of that.
+    // ids actually rendered. The anonymous document is edge-cached on top of that.
     const teaserEventIds = [
       ...new Set([
         ...upcoming.items.map(e => e.eventId),
@@ -220,14 +221,9 @@ export async function loader({
     };
     const featured = (artist.featuredPerformances ?? []).slice(0, 4);
 
-    // Anonymous views are identical and safe to serve from the CDN edge; signed-in views
-    // carry per-viewer chrome and, through the root loader, the viewer's own name and email,
-    // so they stay private. SST's server cache policy sets cookieBehavior: "none", which is
-    // exactly why this cannot be a static `public` header — see publicPageCacheControl.
-    //
-    // This route has the verified user in hand, so it decides on that rather than on the
-    // cookie the subroutes have to settle for. Same two values, one definition.
-    const cacheControl = user ? PRIVATE_PAGE_CACHE_CONTROL : PUBLIC_PAGE_CACHE_CONTROL;
+    // Signed-out views are identical and safe to share. A signed-in one carries the viewer's own
+    // name and email, through the root loader, so it stays private.
+    const cacheControl = cacheConcertPage(request, upcoming.items.length > 0);
 
     // What the page, the meta description and the JSON-LD may say. A historical person's
     // uncited fields are dropped here (`shownArtist`), so all three make the same claim. An
@@ -315,12 +311,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   }
 }
 
-// For a document request the loader's Cache-Control isn't applied to the HTML response
-// unless a route forwards it here. Default to private so a loader that somehow set nothing
-// is never shared-cached.
-export const headers: HeadersFunction = ({ loaderHeaders }) => ({
-  'Cache-Control': loaderHeaders.get('Cache-Control') ?? PRIVATE_PAGE_CACHE_CONTROL,
-});
+export const headers = forwardCacheControl;
 
 export const meta: MetaFunction = ({ data }) => {
   const { artist, upcomingEvents, nextConcert, upcomingMore } =

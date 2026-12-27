@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { listUpcomingListings } from './event-listing';
+import { siteClearVersion } from '../site-cache';
+import { clearKeptListings, listUpcomingListings } from './event-listing';
 
 vi.mock('./event', () => ({ listAllUpcomingEvents: vi.fn() }));
+vi.mock('../site-cache', () => ({ siteClearVersion: vi.fn() }));
 vi.mock('./venue', () => ({ getVenuesByIds: vi.fn() }));
 
 describe('listUpcomingListings', () => {
@@ -41,5 +43,45 @@ describe('listUpcomingListings', () => {
     expect(result[1]).toMatchObject({ city: 'Chennai', citySlug: 'chennai' });
     expect(result[2]).toMatchObject({ city: 'Mysuru', citySlug: 'mysuru' });
     expect(result[2].venueLat).toBeUndefined();
+  });
+});
+
+describe('the kept list', () => {
+  const from = new Date('2026-12-27T18:30:00Z');
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    clearKeptListings();
+    const { listAllUpcomingEvents } = await import('./event');
+    const { getVenuesByIds } = await import('./venue');
+    vi.mocked(listAllUpcomingEvents).mockResolvedValue([]);
+    vi.mocked(getVenuesByIds).mockResolvedValue([]);
+  });
+
+  const reads = async () => vi.mocked((await import('./event')).listAllUpcomingEvents).mock.calls;
+
+  it('is read once for pages that share a day', async () => {
+    vi.mocked(siteClearVersion).mockResolvedValue('1:0');
+    await listUpcomingListings(from);
+    await listUpcomingListings(new Date(from));
+    expect(await reads()).toHaveLength(1);
+  });
+
+  it('is read again after an edit clears the site, so the old list is not cached anew', async () => {
+    vi.mocked(siteClearVersion).mockResolvedValueOnce('1:0').mockResolvedValueOnce('2:0');
+    await listUpcomingListings(from);
+    await listUpcomingListings(from);
+    expect(await reads()).toHaveLength(2);
+  });
+
+  it('is not kept for a new day, a missing start, or an unreadable marker', async () => {
+    vi.mocked(siteClearVersion).mockResolvedValue('1:0');
+    await listUpcomingListings(from);
+    await listUpcomingListings(new Date('2026-12-28T18:30:00Z'));
+    await listUpcomingListings();
+    await listUpcomingListings();
+    vi.mocked(siteClearVersion).mockResolvedValue(undefined);
+    await listUpcomingListings(from);
+    expect(await reads()).toHaveLength(5);
   });
 });

@@ -18,6 +18,7 @@ import { getUser } from '~/lib/auth.server';
 import { ApplicationError, ErrorCode } from '~/lib/errors';
 import { completePendingFollow, isFollowing } from '~/lib/follow.server';
 import { eventListingDescription } from '~/lib/listing-description';
+import { anyUpcoming, cacheConcertPage, forwardCacheControl } from '~/lib/page-cache';
 import { adminOrigin } from '~/lib/qr-scan';
 import { safeHttpUrl } from '~/lib/safe-http-url';
 import { staleSlugRedirect } from '~/lib/stale-slug-redirect';
@@ -79,6 +80,8 @@ const VENUE_TYPE_LABELS: Record<string, string> = {
   other: 'Other',
 };
 
+export const headers = forwardCacheControl;
+
 export const loader: LoaderFunction = async ({ request, params }) => {
   const { venueid } = params;
   if (!venueid) {
@@ -125,16 +128,19 @@ export const loader: LoaderFunction = async ({ request, params }) => {
     // Moderators only: a signed-out page is cached for everyone and must carry no panel data.
     const qrRows = await loadVenueQrPanel(serverClient, isModerator, venue.id);
 
-    return data({
-      venue,
-      events: eventsResult.items,
-      following,
-      followerCount: (venue as { followerCount?: number }).followerCount ?? 0,
-      user,
-      isModerator,
-      qrRows,
-      adminBase: adminOrigin(request.url),
-    });
+    return data(
+      {
+        venue,
+        events: eventsResult.items,
+        following,
+        followerCount: (venue as { followerCount?: number }).followerCount ?? 0,
+        user,
+        isModerator,
+        qrRows,
+        adminBase: adminOrigin(request.url),
+      },
+      { headers: { 'Cache-Control': cacheConcertPage(request, anyUpcoming(eventsResult.items)) } }
+    );
   } catch (error) {
     if (error instanceof Response) throw error;
     if (error instanceof ApplicationError) {

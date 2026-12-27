@@ -6,8 +6,11 @@ import { EntityPagination } from '~/components/EntityPagination';
 import { EventList } from '~/components/EventCard';
 import { EmptyState } from '~/components/shared/EmptyState';
 import { BreadcrumbStructuredData, ItemListStructuredData } from '~/components/structured-data';
+import { anyUpcoming, cacheConcertPage, forwardCacheControl } from '~/lib/page-cache';
 import { eventListItems } from '~/lib/structured-data';
 import { generateEventUrl } from '~/lib/url-slug';
+
+export const headers = forwardCacheControl;
 
 export const loader = async ({ params, request }: LoaderFunctionArgs) => {
   const artForm = params.artform;
@@ -26,14 +29,17 @@ export const loader = async ({ params, request }: LoaderFunctionArgs) => {
       nextToken: nextToken || undefined,
     });
 
-    return data({
-      artForm,
-      label: ART_FORM_LABELS[artForm] || artForm,
-      events: result.items,
-      nextToken: result.nextToken,
-      hasMore: result.hasMore,
-      currentPage: page,
-    });
+    return data(
+      {
+        artForm,
+        label: ART_FORM_LABELS[artForm] || artForm,
+        events: result.items,
+        nextToken: result.nextToken,
+        hasMore: result.hasMore,
+        currentPage: page,
+      },
+      { headers: { 'Cache-Control': cacheConcertPage(request, anyUpcoming(result.items)) } }
+    );
   } catch (error) {
     console.error(`Failed to load ${artForm} events:`, error);
     throw new Response('Failed to load events', { status: 500 });

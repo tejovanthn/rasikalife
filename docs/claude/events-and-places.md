@@ -335,7 +335,8 @@ organiser routes key on the id, not a slug. Reindex search after a merge run.
 `/events`, its date pages (`/events/today`, `/events/this-weekend`, `/events/this-week`),
 `/events/<city>` and the city date pages (`/events/<city>/today|this-weekend|this-week`) are one page (`components/events/event-listing.tsx`) over one loader
 (`lib/event-listing.server.ts`), which loads **every** upcoming event (`event.upcomingListings`,
-23 in Oct 2026, projected fields) and filters in memory. Revisit with a pre-built snapshot past
+23 in Oct 2026, 400 to 800 in the December season, projected fields) and filters in memory. A warm
+Lambda keeps the list for 5 minutes (`event-listing.ts`). Revisit with a pre-built snapshot past
 ~1,000 upcoming events. Plan: `docs/plans/261023-01-listing-features.md`.
 
 - **Every filter is a query parameter or a path segment, never client state.** The page works
@@ -354,7 +355,7 @@ organiser routes key on the id, not a slug. Reindex search after a merge run.
   city. The id test runs first, so a city slug can never shadow an event; static segments
   (`today`, `new`, `tags`, ...) are their own route files and outrank `$eventid`. The route's
   `meta`, `headers` and default export dispatch on `kind: 'city'` in the loader data; the event
-  branch is unchanged and sets no Cache-Control. `/events/<city>/<preset>` is
+  branch is cached until midnight while the concert is ahead and for the week after it. `/events/<city>/<preset>` is
   `events.$city.$preset.tsx` (`/events/<id>/edit` is static and wins). Non-event junk such as
   `/events/foo` is now 404, not 410.
 - **Old `/<city>/concerts` is a permanent 301 to `/events/<city>`**, query string kept, an old

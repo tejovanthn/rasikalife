@@ -35,6 +35,25 @@ describe('changesPublicPage', () => {
   });
 });
 
+describe('poster uploads', () => {
+  it('clear nothing, since they only make drafts', () => {
+    for (const path of [
+      'event.getUploadUrl',
+      'event.startPosterExtraction',
+      'event.extractFromInstagramUrl',
+      'event.reExtractDraft',
+    ]) {
+      expect(changesPublicPage('mutation', path, true)).toBe(false);
+    }
+  });
+
+  it('still clear when the concert is submitted or approved', () => {
+    // Submitting can create a venue, organiser or artist, which has a public page at once.
+    expect(changesPublicPage('mutation', 'event.submitVerified', true)).toBe(true);
+    expect(changesPublicPage('mutation', 'event.approveEvent', true)).toBe(true);
+  });
+});
+
 describe('the Team tab', () => {
   it('changes no public page, so an owner inviting a viewer clears nothing', () => {
     expect(changesPublicPage('mutation', 'partner.inviteViewer', true)).toBe(false);

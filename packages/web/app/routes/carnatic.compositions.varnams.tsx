@@ -1,18 +1,13 @@
 import { fromItrans } from '@rasika/core/utils/transliteration';
-import { type HeadersFunction, type LoaderFunction, type MetaFunction, data } from 'react-router';
+import { type LoaderFunction, type MetaFunction, data } from 'react-router';
 import { Link, useLoaderData } from 'react-router';
 import { client } from '~/api.server';
 import { EmptyState } from '~/components/shared/EmptyState';
 import { BreadcrumbStructuredData } from '~/components/structured-data';
-import { PRIVATE_PAGE_CACHE_CONTROL, publicPageCacheControl } from '~/lib/auth.server';
 import { varnamListMeta } from '~/lib/hub-lists';
 import { generateArtistUrl, generateCompositionUrl } from '~/lib/url-slug';
 import { titleCaseName } from '~/lib/utils';
 import { scriptSessionResolver } from '~/sessions.server';
-
-export const headers: HeadersFunction = ({ loaderHeaders }) => ({
-  'Cache-Control': loaderHeaders.get('Cache-Control') ?? PRIVATE_PAGE_CACHE_CONTROL,
-});
 
 type Varnam = { id: string; title: string; url: string; composer: string; composerUrl: string };
 
@@ -29,10 +24,7 @@ export const loader: LoaderFunction = async ({ request }) => {
         composerUrl: generateArtistUrl(c.composer.name, c.composer.id),
       }))
       .sort((a, b) => a.title.localeCompare(b.title));
-    return data(
-      { varnams },
-      { headers: { 'Cache-Control': await publicPageCacheControl(request) } }
-    );
+    return data({ varnams });
   } catch (error) {
     console.error('Failed to load varnams:', error);
     throw new Response('Failed to load varnams', { status: 500 });

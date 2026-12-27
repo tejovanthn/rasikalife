@@ -189,13 +189,21 @@ that change a page. **A new cookie that changes what a page renders must be adde
 whitelist**, or one reader's version is served to everyone. A request header is the same: no
 loader may read `user-agent`, geo or language headers into the page.
 
+**A page that shows concerts still to come must not take the week.** Without a clear, last night's
+concert would stay under "Upcoming". Its loader sends `cacheConcertPage(request, hasUpcoming)`
+(until midnight in India while a concert is ahead, else the week) or `cacheUntilMidnight`, and the
+route exports `headers = forwardCacheControl`. The home, artist, venue, organiser, event, art form,
+tag and festival list pages do this. Every other route sets nothing and gets the default.
+
 **What clears it.** `invalidateSiteCache` (`@rasika/core/site-cache`) invalidates `/*`, never a
 single URL: one composition shows on its raga's, its composer's and every list page. It never
 throws; the week is the backstop. It is called from:
 
 - **every successful tRPC mutation** (`middleware/site-cache.ts`, on the base procedure, so no
   procedure can skip it), except the `classes`, `concertLog` and `user` routers, which change no
-  rasika.life page. A new router whose writes are private belongs in `PRIVATE_ROUTERS`;
+  rasika.life page, and the calls in `PRIVATE_PATHS`. Poster uploads are there: they only make
+  drafts, and in Dec 2026 they caused most of the clears. A new router whose writes are private
+  belongs in `PRIVATE_ROUTERS`;
 - **`VenueOrganiserEnrichCron`**, only when a run wrote something;
 - **`pnpm cli reindex`**, which every data script ends with, and `pnpm cli clear-page-cache` for
   a hand edit that runs no reindex.
@@ -210,14 +218,16 @@ about 10 minutes later during a run of edits. The CLI commands pass `{ force: tr
 once. If the marker cannot be written the call clears anyway; a clear that fails sets the mark
 again. A job that must show its result at once passes `force`.
 
-**Crawlers.** The cache hit rate is about 93%; the misses are mostly crawlers walking
+**Crawlers.** Most hits are assets: for pages alone the hit rate was about 15% in Dec 2026. The
+misses are mostly crawlers walking
 `/carnatic/compositions/*`. `lib/robots.ts` builds `robots.txt`: SEO scrapers are disallowed, AI
 crawlers get `Crawl-delay: 10`. `blockBadBots` (`infra/edge-security.ts`, a CloudFront Function,
 free) answers 403 to the scrapers and 429 with `Retry-After` to half of the AI crawlers' requests
 (`AI_THROTTLE_PERCENT`); a test keeps the two lists equal. Both lists are `lib/robots.ts` and
 `edge-security.ts`: change them together. `getCompositionsByComposer` and `getCompositionsByRaga`
 keep the first page for 5 minutes per Lambda instance (`shared/ttl-memo.ts`), since a crawler's next
-page usually shares the composer and raga.
+page usually shares the composer and raga. `listUpcomingListings` keeps the whole concert list the
+same way, with `siteClearVersion()` in its key, so a render after a clear never reuses the old list.
 
 **Deploys change the cache key instead.** The viewer-request function sets `x-rasika-build` to a
 value that changes every deploy, and the cache policy keys on it. SST only clears the cache when

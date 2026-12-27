@@ -10,7 +10,6 @@ import {
   ScrollRestoration,
   data,
   useLocation,
-  useRevalidator,
   useRouteError,
   useRouteLoaderData,
 } from 'react-router';
@@ -19,6 +18,7 @@ import { useTheme } from 'react-router-theme';
 import { createServerClient } from '~/api.server';
 import { type SessionUser, getUser } from '~/lib/auth.server';
 import { errorContent } from '~/lib/error-content';
+import { useDisplayScript } from '~/lib/use-display-script';
 import { AuthContext } from './components/auth-context';
 import { ScriptContext } from './components/script-context';
 import { ThemeContext } from './components/theme-context';
@@ -182,28 +182,13 @@ export default function AppWithProviders() {
     adminUrl: string;
   };
   const themeFetcher = useFetcher();
-  const scriptFetcher = useFetcher();
-  const revalidator = useRevalidator();
+  const displayScript = useDisplayScript(loaderData.script);
   const [theme, setTheme] = useTheme(loaderData, themeFetcher, 'light');
-
-  const pendingScript = scriptFetcher.formData?.get('script') as DisplayScript | null;
-  const script = pendingScript ?? loaderData.script ?? 'iast';
-  const setScript = (newScript: DisplayScript) => {
-    scriptFetcher.submit({ script: newScript }, { method: 'POST', action: '/' });
-  };
-
-  useEffect(() => {
-    if (scriptFetcher.state === 'idle' && scriptFetcher.data?.success) {
-      revalidator.revalidate();
-    }
-  }, [scriptFetcher.state, scriptFetcher.data, revalidator]);
 
   return (
     <AuthContext.Provider value={{ user: loaderData.user, adminUrl: loaderData.adminUrl }}>
       <ThemeContext.Provider value={{ theme, setTheme, isPending: themeFetcher.state !== 'idle' }}>
-        <ScriptContext.Provider
-          value={{ script, setScript, isPending: scriptFetcher.state !== 'idle' }}
-        >
+        <ScriptContext.Provider value={displayScript}>
           <Layout theme={theme}>
             <Outlet />
             <Toaster />

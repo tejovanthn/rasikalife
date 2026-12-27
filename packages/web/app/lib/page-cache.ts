@@ -1,4 +1,6 @@
+import { DEFAULT_EVENT_TIMEZONE } from '@rasika/core/domain/event/client';
 import { addDaysToDate, startOfDayInstant, todayInTimeZone } from '@rasika/core/shared/timezone';
+import type { HeadersFunction } from 'react-router';
 
 /**
  * The Cache-Control a page gets when its route did not set one.
@@ -62,3 +64,37 @@ export function cacheUntilMidnight(
   );
   return `public, max-age=0, s-maxage=${Math.max(60, seconds)}, stale-while-revalidate=60`;
 }
+
+/**
+ * Cache-Control for a page that splits concerts into upcoming and past: artist, venue, organiser,
+ * event. With a concert still to come, the copy lasts until midnight, or that concert would read
+ * as upcoming for days after it. With none, nothing on the page moves with the date, and the
+ * default week applies.
+ */
+export function cacheConcertPage(
+  request: Request,
+  hasUpcoming: boolean,
+  now: Date = new Date()
+): string {
+  if (hasSessionCookie(request)) return SIGNED_IN_CACHE_CONTROL;
+  return hasUpcoming
+    ? cacheUntilMidnight(request, DEFAULT_EVENT_TIMEZONE, now)
+    : DEFAULT_PUBLIC_CACHE_CONTROL;
+}
+
+/** Whether any of these concerts has yet to start. */
+export function anyUpcoming(
+  events: ReadonlyArray<{ startDateTime: string }>,
+  now: Date = new Date()
+): boolean {
+  return events.some(event => Date.parse(event.startDateTime) >= now.getTime());
+}
+
+/**
+ * A route's `headers` export: passes on the Cache-Control its loader chose. A document does not
+ * get loader headers without this. With none set, `applyDefaultCacheControl` decides.
+ */
+export const forwardCacheControl: HeadersFunction = ({ loaderHeaders }): HeadersInit => {
+  const cacheControl = loaderHeaders.get('Cache-Control');
+  return cacheControl ? { 'Cache-Control': cacheControl } : {};
+};

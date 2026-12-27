@@ -30,7 +30,12 @@ vi.mock('@aws-sdk/client-ssm', () => ({
 const cloudfrontSend = vi.hoisted(() => vi.fn());
 
 import { dynamoClient } from './db/client';
-import { SITE_CLEAR_WINDOW_MS, flushDeferredSiteClear, invalidateSiteCache } from './site-cache';
+import {
+  SITE_CLEAR_WINDOW_MS,
+  flushDeferredSiteClear,
+  invalidateSiteCache,
+  siteClearVersion,
+} from './site-cache';
 
 const ddb = vi.mocked(dynamoClient.send) as unknown as ReturnType<typeof vi.fn>;
 const NOW = new Date('2026-12-10T12:00:00Z');
@@ -117,5 +122,21 @@ describe('flushDeferredSiteClear', () => {
     cloudfrontSend.mockRejectedValueOnce(new Error('boom'));
     expect(await flushDeferredSiteClear({ now: NOW })).toBe(false);
     expect(updates().at(-1)).toContain('if_not_exists(dirtyAt');
+  });
+});
+
+describe('siteClearVersion', () => {
+  it('changes when the cache is cleared and when an edit is held back', async () => {
+    const versions: Array<string | undefined> = [];
+    for (const Item of [undefined, { lastClearedAt: 1 }, { lastClearedAt: 1, dirtyAt: 2 }]) {
+      ddb.mockResolvedValueOnce({ Item });
+      versions.push(await siteClearVersion());
+    }
+    expect(new Set(versions).size).toBe(3);
+  });
+
+  it('is undefined when the marker cannot be read', async () => {
+    ddb.mockRejectedValueOnce(new Error('down'));
+    expect(await siteClearVersion()).toBeUndefined();
   });
 });

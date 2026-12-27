@@ -45,6 +45,12 @@ const PRIVATE_PATHS = new Set([
   'partner.withdrawInvite',
   'partner.exportFollowers',
   'partner.acceptInvite',
+  // Reading a poster only makes drafts, which are not meant for the public until a moderator
+  // approves them (`event.approveEvent` clears). In Dec 2026 these calls caused most of the whole-site clears.
+  'event.getUploadUrl',
+  'event.startPosterExtraction',
+  'event.extractFromInstagramUrl',
+  'event.reExtractDraft',
 ]);
 
 /** Whether a finished call may have changed a public page, so the CDN copy must go. */

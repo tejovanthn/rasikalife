@@ -85,6 +85,24 @@ export const SITE_CLEAR_WINDOW_MS = 5 * 60 * 1000;
 // held back, `dirtyAt`. A conditional update keeps the window true across instances.
 const STATE_KEY = { pk: 'SITECACHE#all', sk: 'STATE' };
 
+/**
+ * Changes each time a public edit clears the cache or is held back for the next flush. Something
+ * kept in memory that feeds a cached page puts this in its key. Without it, the first render after
+ * a clear could use the old value, and CloudFront would then keep that page for days.
+ * `undefined` when the marker cannot be read: keep nothing then.
+ */
+export async function siteClearVersion(): Promise<string | undefined> {
+  try {
+    const { Item } = await dynamoClient.send(
+      new GetCommand({ TableName: TABLE_NAME, Key: STATE_KEY, ConsistentRead: true })
+    );
+    return `${Item?.lastClearedAt ?? 0}:${Item?.dirtyAt ?? 0}`;
+  } catch (error) {
+    console.error('[site-cache] could not read the clear marker', error);
+    return undefined;
+  }
+}
+
 function isConditionFailure(error: unknown): boolean {
   return (error as { name?: string }).name === 'ConditionalCheckFailedException';
 }

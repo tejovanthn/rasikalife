@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PUBLIC_CACHE_CONTROL,
   SIGNED_IN_CACHE_CONTROL,
+  anyUpcoming,
   applyDefaultCacheControl,
+  cacheConcertPage,
   cacheUntilMidnight,
+  forwardCacheControl,
 } from './page-cache';
 
 function get(cookie?: string, method = 'GET') {
@@ -76,5 +79,45 @@ describe('cacheUntilMidnight', () => {
       headers: { Cookie: 'rasika_session=abc' },
     });
     expect(cacheUntilMidnight(signedIn, 'Asia/Kolkata')).toBe(SIGNED_IN_CACHE_CONTROL);
+  });
+});
+
+describe('cacheConcertPage', () => {
+  const now = new Date('2026-10-23T16:30:00Z');
+
+  it('lasts until midnight in India while a concert is still to come', () => {
+    expect(cacheConcertPage(get(), true, now)).toContain('s-maxage=7200,');
+  });
+
+  it('gets the week when nothing on it moves with the date', () => {
+    expect(cacheConcertPage(get(), false, now)).toBe(DEFAULT_PUBLIC_CACHE_CONTROL);
+  });
+
+  it('keeps a signed-in reader private either way', () => {
+    expect(cacheConcertPage(get('rasika_session=x'), true, now)).toBe(SIGNED_IN_CACHE_CONTROL);
+    expect(cacheConcertPage(get('rasika_session=x'), false, now)).toBe(SIGNED_IN_CACHE_CONTROL);
+  });
+});
+
+describe('anyUpcoming', () => {
+  const now = new Date('2026-10-23T16:30:00Z');
+
+  it('compares instants, not strings, since start times carry their own offset', () => {
+    // 21:00 IST is 15:30Z, already begun, though the string sorts after the UTC one.
+    expect(anyUpcoming([{ startDateTime: '2026-10-23T21:00:00+05:30' }], now)).toBe(false);
+    expect(anyUpcoming([{ startDateTime: '2026-10-23T23:00:00+05:30' }], now)).toBe(true);
+    expect(anyUpcoming([], now)).toBe(false);
+  });
+});
+
+describe('forwardCacheControl', () => {
+  const forward = (loaderHeaders: Headers) =>
+    forwardCacheControl({ loaderHeaders } as Parameters<typeof forwardCacheControl>[0]);
+
+  it('passes on what the loader chose, and leaves the rest to the default', () => {
+    expect(forward(new Headers({ 'Cache-Control': 'no-store' }))).toEqual({
+      'Cache-Control': 'no-store',
+    });
+    expect(forward(new Headers())).toEqual({});
   });
 });

@@ -1,4 +1,6 @@
 import { canonicalCitySlug } from '../shared/city';
+import { createTtlMemo } from '../shared/ttl-memo';
+import { siteClearVersion } from '../site-cache';
 import { listAllUpcomingEvents } from './event';
 import type { EventListing } from './event';
 import { getVenuesByIds } from './venue';
@@ -19,7 +21,24 @@ export interface UpcomingListing extends EventListing {
   venueGeoSource?: VenueGeoSource;
 }
 
+/**
+ * Every listing page (`/events`, each city, each filter) starts from this same list, and one read
+ * of it cost 285 to 595 read units in Dec 2026, with 400 to 800 concerts ahead. So a warm Lambda
+ * keeps it for five minutes. The key holds the site's clear version, so an edit is never hidden.
+ */
+const listings = createTtlMemo<UpcomingListing[]>({ ttlMs: 5 * 60 * 1000, maxEntries: 4 });
+
+/** For tests: forget the kept lists. */
+export const clearKeptListings = () => listings.clear();
+
 export async function listUpcomingListings(from?: Date): Promise<UpcomingListing[]> {
+  // With no start the answer moves with the clock, so there is nothing to share.
+  const version = from && (await siteClearVersion());
+  if (!from || version === undefined) return loadUpcomingListings(from);
+  return listings(`${from.toISOString()}|${version}`, () => loadUpcomingListings(from));
+}
+
+async function loadUpcomingListings(from?: Date): Promise<UpcomingListing[]> {
   const events = await listAllUpcomingEvents(from);
   const venues = await getVenuesByIds(
     events.map(event => event.venueId).filter((id): id is string => Boolean(id))

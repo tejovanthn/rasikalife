@@ -10,6 +10,7 @@ import { EventList } from '~/components/EventCard';
 import { SectionHeader } from '~/components/shared';
 import { OrganizationStructuredData, WebsiteStructuredData } from '~/components/structured-data';
 import { type CityLink, homeCityLinks } from '~/lib/featured-cities';
+import { cacheUntilMidnight, forwardCacheControl } from '~/lib/page-cache';
 
 interface UpcomingEvent {
   id: string;
@@ -62,7 +63,9 @@ export const meta: MetaFunction = () => {
   ];
 };
 
-export const loader: LoaderFunction = async () => {
+export const headers = forwardCacheControl;
+
+export const loader: LoaderFunction = async ({ request }) => {
   try {
     const zone = DEFAULT_EVENT_TIMEZONE;
     const [popularArtists, listings] = await Promise.all([
@@ -74,18 +77,25 @@ export const loader: LoaderFunction = async () => {
       }),
     ]);
 
-    return data<LoaderData>({
-      popularArtists: popularArtists.items,
-      upcomingEvents: listings.slice(0, 6),
-      cityLinks: homeCityLinks(listings),
-    });
+    return data<LoaderData>(
+      {
+        popularArtists: popularArtists.items,
+        upcomingEvents: listings.slice(0, 6),
+        cityLinks: homeCityLinks(listings),
+      },
+      { headers: { 'Cache-Control': cacheUntilMidnight(request, zone) } }
+    );
   } catch (error) {
     console.error('Error loading homepage data:', error);
-    return data<LoaderData>({
-      popularArtists: [],
-      upcomingEvents: [],
-      cityLinks: homeCityLinks([]),
-    });
+    // An empty home page must not be the copy everyone gets.
+    return data<LoaderData>(
+      {
+        popularArtists: [],
+        upcomingEvents: [],
+        cityLinks: homeCityLinks([]),
+      },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
   }
 };
 

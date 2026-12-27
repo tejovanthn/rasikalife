@@ -4,10 +4,13 @@ import { client } from '~/api.server';
 import { EventList } from '~/components/EventCard';
 import { EmptyState } from '~/components/shared/EmptyState';
 import { BreadcrumbStructuredData, ItemListStructuredData } from '~/components/structured-data';
+import { anyUpcoming, cacheConcertPage, forwardCacheControl } from '~/lib/page-cache';
 import { eventListItems } from '~/lib/structured-data';
 import { generateEventUrl } from '~/lib/url-slug';
 
-export const loader: LoaderFunction = async ({ params }) => {
+export const headers = forwardCacheControl;
+
+export const loader: LoaderFunction = async ({ params, request }) => {
   const tag = params.tag;
   if (!tag) {
     throw new Response('Not Found', { status: 404 });
@@ -15,7 +18,10 @@ export const loader: LoaderFunction = async ({ params }) => {
 
   try {
     const result = await client.event.byTag.query({ tag });
-    return data({ tag, events: result.items });
+    return data(
+      { tag, events: result.items },
+      { headers: { 'Cache-Control': cacheConcertPage(request, anyUpcoming(result.items)) } }
+    );
   } catch (error) {
     console.error(`Failed to load events for tag [${tag}]:`, error);
     throw new Response('Failed to load events', { status: 500 });

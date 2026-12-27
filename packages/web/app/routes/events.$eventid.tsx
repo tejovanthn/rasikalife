@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, data, redirect, useFetcher, useLoaderData } from 'react-router';
-import type { ActionFunction, HeadersFunction, LoaderFunction, MetaFunction } from 'react-router';
+import type { ActionFunction, LoaderFunction, MetaFunction } from 'react-router';
 import { createServerClient } from '~/api.server';
 import { Breadcrumb } from '~/components/Breadcrumb';
 import { DetailPageHeader } from '~/components/DetailPageHeader';
@@ -45,7 +45,7 @@ import { eventZone, formatEventDate } from '~/lib/event-time';
 import { cityListingLoader } from '~/lib/events-page.server';
 import { resolveEventsSegment } from '~/lib/events-route';
 import { eventOgImage } from '~/lib/og';
-import { SIGNED_IN_CACHE_CONTROL } from '~/lib/page-cache';
+import { cacheConcertPage, forwardCacheControl } from '~/lib/page-cache';
 import { staleSlugRedirect } from '~/lib/stale-slug-redirect';
 import type { StructuredAddress } from '~/lib/structured-data';
 import {
@@ -254,28 +254,31 @@ export const loader: LoaderFunction = async args => {
       .filter(e => e.id !== id)
       .slice(0, 5);
 
-    return data({
-      event,
-      user,
-      isModerator: user?.role === 'moderator' || user?.role === 'admin',
-      festivalPosterUrl,
-      festivalEvents,
-      prevEvent,
-      nextEvent,
-      venueMapLink,
-      venueAddress,
-      venueAddressParts,
-      contact: resolveEventContact(event.contactInfo, organiserContact),
-      relatedVenueEvents,
-      relatedOrganiserEvents,
-      rsvpCount: rsvpInfo.count,
-      userIsGoing: rsvpInfo.isGoing,
-      isPast,
-      userAttended: !!concertLog,
-      attendedCount: event.attendedCount ?? 0,
-      setlistCanonical: setlistData.canonical,
-      setlistUserOwn: setlistData.userOwn,
-    });
+    return data(
+      {
+        event,
+        user,
+        isModerator: user?.role === 'moderator' || user?.role === 'admin',
+        festivalPosterUrl,
+        festivalEvents,
+        prevEvent,
+        nextEvent,
+        venueMapLink,
+        venueAddress,
+        venueAddressParts,
+        contact: resolveEventContact(event.contactInfo, organiserContact),
+        relatedVenueEvents,
+        relatedOrganiserEvents,
+        rsvpCount: rsvpInfo.count,
+        userIsGoing: rsvpInfo.isGoing,
+        isPast,
+        userAttended: !!concertLog,
+        attendedCount: event.attendedCount ?? 0,
+        setlistCanonical: setlistData.canonical,
+        setlistUserOwn: setlistData.userOwn,
+      },
+      { headers: { 'Cache-Control': cacheConcertPage(request, !isPast) } }
+    );
   } catch (error) {
     if (error instanceof Response) throw error;
     if (error instanceof ApplicationError) {
@@ -363,14 +366,8 @@ export const action: ActionFunction = async ({ request, params }) => {
   return data({ error: 'Invalid action' }, { status: 400 });
 };
 
-// An event sets no Cache-Control (the default in entry.server.tsx applies); a city listing sets
-// its own, until midnight.
-export const headers: HeadersFunction = ({ loaderHeaders }) => {
-  const headers: Record<string, string> = {};
-  const cacheControl = loaderHeaders.get('Cache-Control');
-  if (cacheControl) headers['Cache-Control'] = cacheControl;
-  return headers;
-};
+// Until midnight for a concert still to come and for a city listing; a past concert gets the week.
+export const headers = forwardCacheControl;
 
 export const meta: MetaFunction = ({ data: loaderData }) => {
   if (isCityListing(loaderData)) return cityListingMeta(loaderData);

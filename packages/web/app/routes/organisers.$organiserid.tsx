@@ -20,6 +20,7 @@ import { ApplicationError, ErrorCode } from '~/lib/errors';
 import { completePendingFollow, isFollowing } from '~/lib/follow.server';
 import { FOR_SABHAS_COPY } from '~/lib/for-sabhas';
 import { eventListingDescription } from '~/lib/listing-description';
+import { anyUpcoming, cacheConcertPage, forwardCacheControl } from '~/lib/page-cache';
 import { safeHttpUrl } from '~/lib/safe-http-url';
 import { staleSlugRedirect } from '~/lib/stale-slug-redirect';
 import {
@@ -87,6 +88,8 @@ const ORGANISATION_TYPE_LABELS: Record<string, string> = {
   other: 'Other',
 };
 
+export const headers = forwardCacheControl;
+
 export const loader: LoaderFunction = async ({ request, params }) => {
   const { organiserid } = params;
   if (!organiserid) {
@@ -134,15 +137,18 @@ export const loader: LoaderFunction = async ({ request, params }) => {
     });
     const following = await isFollowing(serverClient, user, 'organiser', organiser.id);
 
-    return data({
-      organiser,
-      events: eventsResult.items,
-      following,
-      followerCount: (organiser as { followerCount?: number }).followerCount ?? 0,
-      affiliatedArtists,
-      user,
-      isModerator: user?.role === 'moderator' || user?.role === 'admin',
-    });
+    return data(
+      {
+        organiser,
+        events: eventsResult.items,
+        following,
+        followerCount: (organiser as { followerCount?: number }).followerCount ?? 0,
+        affiliatedArtists,
+        user,
+        isModerator: user?.role === 'moderator' || user?.role === 'admin',
+      },
+      { headers: { 'Cache-Control': cacheConcertPage(request, anyUpcoming(eventsResult.items)) } }
+    );
   } catch (error) {
     if (error instanceof Response) throw error;
     if (error instanceof ApplicationError) {
