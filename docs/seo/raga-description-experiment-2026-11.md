@@ -53,3 +53,11 @@ Baseline is 12 to 24 Nov 2026 (13 days). Total: 5,601 impressions, 39 clicks, 0.
 - 13 days and about 5,600 impressions is a small sample. A change under 1 point of CTR is noise.
 - After the check, keep the text and extend it, or remove `OFFER_LED_RAGA_IDS` and
   `offerLedDescription`.
+
+## Result (2026-12-27): removed
+
+11 to 24 Dec 2026, by raga ID. The ten pages: 3,069 impressions, 14 clicks, 0.46% CTR
+(baseline 5,601, 39, 0.70%). All raga pages: 1.02% before, 0.86% now. Behag-deshikam's
+off-intent "desikam" searches inflate that total; without it the current figure is 0.92%.
+The ten fell by more than the rest. The sample is small, but nothing shows a gain, so
+`OFFER_LED_RAGA_IDS` and `offerLedDescription` are gone.

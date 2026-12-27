@@ -54,10 +54,11 @@ function savePitchSettings(settings: PitchSettings) {
 
 export function meta() {
   return [
-    { title: 'Talapettige - Indian Tanpura & Tala' },
+    { title: 'Online Tanpura, Shruti Box and Tala | Talapettige' },
     {
       name: 'description',
-      content: 'A web-based Indian Tanpura synthesizer with Carnatic Tala metronome',
+      content:
+        'Free online tanpura and shruti box drone with a Carnatic tala metronome. Set your sruti and press play. Works offline.',
     },
   ];
 }
