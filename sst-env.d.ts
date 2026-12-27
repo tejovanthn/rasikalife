@@ -69,6 +69,10 @@ declare module "sst" {
       "type": "sst.aws.Function"
       "url": string
     }
+    "PosterExtract": {
+      "name": string
+      "type": "sst.aws.Function"
+    }
     "PrivateFiles": {
       "name": string
       "type": "sst.aws.Bucket"
