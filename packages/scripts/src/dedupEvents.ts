@@ -93,7 +93,8 @@ export async function reportDuplicateEvents(opts: { out: string; from?: string }
   const counted = await Promise.all(
     festivals.map(async f => ({
       ...f,
-      eventCount: (await Event.listEventsByFestival(f.id, { limit: 200 })).items.length,
+      eventCount: (await Event.listEventsByFestival(f.id, { limit: 200, includeUnapproved: true }))
+        .items.length,
     }))
   );
   const festivalPairs = groupSimilarFestivals(counted);

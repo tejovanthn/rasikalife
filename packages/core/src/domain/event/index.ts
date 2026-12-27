@@ -607,14 +607,32 @@ export async function listPastEvents(params?: {
   };
 }
 
+/**
+ * Query options for a page of `size` rows after the filter. DynamoDB applies `Limit` before the
+ * filter, so with `limit` alone a run of drafts gives a short or empty page. `count` reads on
+ * until the page is full; `Limit` keeps each read small, since a full row is about 5 KB.
+ */
+function fullPage(size: number, cursor?: string) {
+  return { count: size, cursor, params: { Limit: size } };
+}
+
+/**
+ * A festival's concerts, for its public page: approved ones only. A poster read for a festival
+ * that is already approved adds its drafts to this same index, and until Dec 2026 they showed.
+ * `includeUnapproved` is for our own tools, never for a public router.
+ */
 export async function listEventsByFestival(
   festivalId: string,
-  params?: { limit?: number; nextToken?: string }
+  params?: { limit?: number; nextToken?: string; includeUnapproved?: boolean }
 ): Promise<{ items: Event[]; nextToken?: string; hasMore: boolean }> {
   const result = await EventEntity.query
     .byFestival({ festivalId })
-    .where((attr, op) => op.notExists(attr.deletedAt))
-    .go({ limit: params?.limit || 50, cursor: params?.nextToken });
+    .where((attr, op) =>
+      params?.includeUnapproved
+        ? op.notExists(attr.deletedAt)
+        : `${op.notExists(attr.deletedAt)} AND ${op.eq(attr.status, 'approved')}`
+    )
+    .go(fullPage(params?.limit || 50, params?.nextToken));
 
   return {
     items: (result.data || []) as Event[],
@@ -623,6 +641,7 @@ export async function listEventsByFestival(
   };
 }
 
+/** Approved concerts only: see `listEventsByFestival`. */
 export async function listEventsByVenue(
   venueId: string,
   params?: {
@@ -641,8 +660,8 @@ export async function listEventsByVenue(
       ? query.gte({ startDateTime: params.from })
       : query;
   const result = await ranged
-    .where((attr, op) => op.notExists(attr.deletedAt))
-    .go({ limit: params?.limit || 20, cursor: params?.nextToken });
+    .where((attr, op) => `${op.notExists(attr.deletedAt)} AND ${op.eq(attr.status, 'approved')}`)
+    .go(fullPage(params?.limit || 20, params?.nextToken));
 
   return {
     items: (result.data || []) as Event[],
@@ -737,14 +756,15 @@ export async function listEventsByCreator(
   };
 }
 
+/** Approved concerts only: see `listEventsByFestival`. */
 export async function listEventsByOrganiser(
   organiserId: string,
   params?: { limit?: number; nextToken?: string }
 ): Promise<{ items: Event[]; nextToken?: string; hasMore: boolean }> {
   const result = await EventEntity.query
     .byOrganiser({ organiserId })
-    .where((attr, op) => op.notExists(attr.deletedAt))
-    .go({ limit: params?.limit || 20, cursor: params?.nextToken });
+    .where((attr, op) => `${op.notExists(attr.deletedAt)} AND ${op.eq(attr.status, 'approved')}`)
+    .go(fullPage(params?.limit || 20, params?.nextToken));
 
   return {
     items: (result.data || []) as Event[],
@@ -753,6 +773,7 @@ export async function listEventsByOrganiser(
   };
 }
 
+/** Approved concerts only: see `listEventsByFestival`. */
 export async function listEventsByArtForm(
   artForm: string,
   params?: { limit?: number; nextToken?: string }
@@ -761,8 +782,8 @@ export async function listEventsByArtForm(
   const result = await EventEntity.query
     .byArtForm({ artForm })
     .gt({ startDateTime: new Date().toISOString() })
-    .where((attr, op) => op.notExists(attr.deletedAt))
-    .go({ limit, cursor: params?.nextToken });
+    .where((attr, op) => `${op.notExists(attr.deletedAt)} AND ${op.eq(attr.status, 'approved')}`)
+    .go(fullPage(limit, params?.nextToken));
 
   return {
     items: (result.data || []) as Event[],
