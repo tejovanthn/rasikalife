@@ -221,7 +221,9 @@ again. A job that must show its result at once passes `force`.
 **Crawlers.** Most hits are assets: for pages alone the hit rate was about 15% in Dec 2026. The
 misses are mostly crawlers walking
 `/carnatic/compositions/*`. `lib/robots.ts` builds `robots.txt`: SEO scrapers are disallowed, AI
-crawlers get `Crawl-delay: 10`. `blockBadBots` (`infra/edge-security.ts`, a CloudFront Function,
+crawlers get `Crawl-delay: 10`, and the event filter links (`/events*?when=`, `free`, `sort`,
+`view`, `cal`) are closed to all. A new filter in `listingHref` that can come first in the query
+needs a line there too. `blockBadBots` (`infra/edge-security.ts`, a CloudFront Function,
 free) answers 403 to the scrapers and 429 with `Retry-After` to half of the AI crawlers' requests
 (`AI_THROTTLE_PERCENT`); a test keeps the two lists equal. Both lists are `lib/robots.ts` and
 `edge-security.ts`: change them together. `getCompositionsByComposer` and `getCompositionsByRaga`

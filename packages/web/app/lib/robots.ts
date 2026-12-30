@@ -45,7 +45,18 @@ const PRIVATE_PATHS = [
   'Disallow: /*edit$',
 ];
 
-/** A crawler follows only its own group, so each AI group repeats the private paths. */
+/**
+ * The filters on the event listings. Every mix of them is a URL and a cache miss, and each one's
+ * canonical is the plain page, so a crawler gains nothing from them. `listingHref`
+ * (lib/event-filters.ts) always puts one of these first, so `?name=` catches every link it
+ * writes, on `/events`, the date pages and the city pages. Other queries, such as `?utm_source=`
+ * on shared links and the old `?city=` redirect, stay open.
+ */
+const EVENT_FILTER_PATHS = ['when', 'free', 'sort', 'view', 'cal'].map(
+  param => `Disallow: /events*?${param}=`
+);
+
+/** A crawler follows only its own group, so each AI group repeats the closed paths. */
 export function buildRobotsTxt(): string {
   const everyone = [
     'User-agent: *',
@@ -53,6 +64,9 @@ export function buildRobotsTxt(): string {
     '',
     '# Disallow private/utility pages',
     ...PRIVATE_PATHS,
+    '',
+    '# Event filters: the plain /events pages hold the same concerts',
+    ...EVENT_FILTER_PATHS,
   ];
   const scrapers = [...SCRAPER_BOTS.map(bot => `User-agent: ${bot}`), 'Disallow: /'];
   const ai = [
@@ -60,6 +74,7 @@ export function buildRobotsTxt(): string {
     `Crawl-delay: ${AI_CRAWL_DELAY_SECONDS}`,
     'Allow: /',
     ...PRIVATE_PATHS,
+    ...EVENT_FILTER_PATHS,
   ];
   return [
     everyone.join('\n'),
